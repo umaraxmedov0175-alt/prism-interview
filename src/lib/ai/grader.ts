@@ -1,3 +1,4 @@
+import { groupAnswers } from './answer-groups';
 import { getGeminiClient, getTextModel } from '@/lib/ai/client';
 import { buildGraderPrompt, GRADER_PROMPT_VERSION } from '@/lib/ai/prompts/grader';
 import { MVP_TRACKS, type SeedQuestion } from '@/lib/ai/question-bank';
@@ -66,9 +67,9 @@ function buildFallbackReport(
               ? 'No'
               : 'Strong no';
 
-  const perQuestion = input.questionPlan.map((q, idx) => {
-    const answerTurn = userTurns[idx];
-    const transcript = answerTurn?.text ?? '';
+  const answers = groupAnswers(input.questionPlan, input.turns);
+  const perQuestion = input.questionPlan.map((q) => {
+    const transcript = (answers.get(q.id) ?? []).join('\n\n');
     const qScore = transcript.length === 0 ? 1 : /\d+/.test(transcript) ? 4 : 3;
     return {
       questionId: q.id,
@@ -79,7 +80,7 @@ function buildFallbackReport(
         ? ['Directly addressed the prompt with a concrete situation.']
         : ['Question was presented in the session plan.'],
       whatWasMissing: [
-        ...(hasNumbers ? [] : ['Include specific numbers or metrics to prove the outcome.']),
+        ...(/\d+/.test(transcript) ? [] : ['Include specific numbers or metrics to prove the outcome.']),
         'Clarify your exact individual action vs. the team.',
       ].slice(0, 3),
       improvedStructureOutline: [

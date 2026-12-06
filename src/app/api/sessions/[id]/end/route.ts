@@ -1,3 +1,4 @@
+import { checkAiAccess } from '@/lib/ai/access';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { gradeSession } from '@/lib/ai/grader';
@@ -30,6 +31,8 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const denied = await checkAiAccess();
+  if (denied) return denied;
   try {
     const { id } = await context.params;
     const body = await request.json();

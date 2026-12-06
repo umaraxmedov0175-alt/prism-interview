@@ -1,8 +1,11 @@
+import { checkAiAccess } from '@/lib/ai/access';
 import { NextResponse } from 'next/server';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { getLiveModel } from '@/lib/ai/client';
 
 export async function POST() {
+  const denied = await checkAiAccess();
+  if (denied) return denied;
   const apiKey = process.env.GEMINI_API_KEY;
   const model = getLiveModel();
 

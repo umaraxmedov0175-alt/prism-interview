@@ -59,7 +59,6 @@ export default function LiveInterviewPage() {
   const [paused, setPaused] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [captionsVisible, setCaptionsVisible] = useState(true);
-  const [voiceMode, setVoiceMode] = useState<'gemini-live' | 'browser-speech'>('browser-speech');
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [micActive, setMicActive] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -72,15 +71,6 @@ export default function LiveInterviewPage() {
   useEffect(() => {
     const loaded = getSession(params.id);
     setSession(loaded);
-
-    fetch('/api/live/token', { method: 'POST' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.mode === 'gemini-live') setVoiceMode('gemini-live');
-      })
-      .catch(() => {
-        // Stay in browser-speech fallback
-      });
 
     if (loaded) {
       setTurns(loaded.turns);
@@ -438,7 +428,7 @@ export default function LiveInterviewPage() {
             name={`Alex · ${session.role} (${session.level})`}
           />
           <Badge variant="neutral">
-            {voiceMode === 'gemini-live' ? 'Gemini Live' : 'Voice + Text'}
+            Browser voice + text
           </Badge>
           {session.formatSlug === 'panel' && (
             <Badge variant="primary">Panel (3 Interviewers)</Badge>

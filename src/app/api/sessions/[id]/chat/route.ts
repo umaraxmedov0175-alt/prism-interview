@@ -1,3 +1,5 @@
+import { buildFallbackReply } from '@/lib/ai/fallback-interviewer';
+import { checkAiAccess } from '@/lib/ai/access';
 import { z } from 'zod';
 import { getGeminiClient, getTextModel } from '@/lib/ai/client';
 import { buildInterviewerSystemPrompt } from '@/lib/ai/prompts/interviewer';
@@ -27,45 +29,9 @@ const ChatRequestSchema = z.object({
   ),
 });
 
-function buildFallbackReply(input: z.infer<typeof ChatRequestSchema>): string {
-  const userTurns = input.turns.filter((t) => t.speaker === 'user');
-  const aiTurns = input.turns.filter((t) => t.speaker === 'ai');
-
-  if (aiTurns.length === 0) {
-    const firstQ = input.questionPlan[0]?.text ?? 'Tell me about a challenging project you led.';
-    return `Hi, thanks for joining today. I'm excited to learn about your background for the ${input.level} ${input.role} role. Let's jump right in: ${firstQ}`;
-  }
-
-  const lastUser = userTurns[userTurns.length - 1]?.text ?? '';
-  const hasNumbers = /\d+/.test(lastUser);
-  const lastAi = aiTurns[aiTurns.length - 1]?.text ?? '';
-
-  // Check if we should ask a follow-up for vague/short answers (max 1 follow-up in fallback)
-  const alreadyFollowedUp =
-    lastAi.includes('specific individual role') ||
-    lastAi.includes('measurable') ||
-    lastAi.includes('differently');
-
-  if (!alreadyFollowedUp && (lastUser.split(/\s+/).length < 25 || !hasNumbers)) {
-    return 'Thanks. Could you share your specific individual role there, and any measurable outcome or numbers?';
-  }
-
-  // Advance to next question based on how many main questions have been asked
-  const askedCount = userTurns.length;
-  const nextIndex = Math.min(input.questionPlan.length, Math.ceil(askedCount / 2));
-
-  if (nextIndex < input.questionPlan.length) {
-    return `Got it, thanks for sharing that. Moving on: ${input.questionPlan[nextIndex].text}`;
-  }
-
-  if (!lastAi.includes('What questions do you have for me?')) {
-    return 'That wraps up my questions. Before we close, what questions do you have for me?';
-  }
-
-  return 'Great question—our team focuses heavily on rapid iteration and clear ownership. Thanks for your time today; we will follow up soon. [END_INTERVIEW]';
-}
-
 export async function POST(request: Request) {
+  const denied = await checkAiAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const parsed = ChatRequestSchema.parse(body);

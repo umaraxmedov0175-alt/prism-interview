@@ -1,3 +1,4 @@
+import { checkAiAccess } from '@/lib/ai/access';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getGeminiClient, getTextModel } from '@/lib/ai/client';
@@ -12,6 +13,8 @@ const DrillRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const denied = await checkAiAccess();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const parsed = DrillRequestSchema.parse(body);

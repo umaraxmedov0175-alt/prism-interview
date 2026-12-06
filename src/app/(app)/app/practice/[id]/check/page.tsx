@@ -16,11 +16,14 @@ export default function DeviceCheckPage() {
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
+    mountedRef.current = true;
     let audioCtx: AudioContext | null = null;
 
     async function initMic() {
@@ -57,6 +60,8 @@ export default function DeviceCheckPage() {
 
     return () => {
       active = false;
+      mountedRef.current = false;
+      cameraStreamRef.current?.getTracks().forEach(t => t.stop());
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       void audioCtx?.close();
@@ -66,6 +71,8 @@ export default function DeviceCheckPage() {
   async function toggleCamera() {
     setCameraError('');
     if (cameraOn) {
+      cameraStreamRef.current?.getTracks().forEach(t => t.stop());
+      cameraStreamRef.current = null;
       if (videoRef.current?.srcObject) {
         (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
         videoRef.current.srcObject = null;
@@ -76,9 +83,11 @@ export default function DeviceCheckPage() {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      if (!mountedRef.current) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
       }
+      cameraStreamRef.current = stream;
       setCameraOn(true);
     } catch {
       setCameraError('Camera unavailable. Camera is optional.');
@@ -141,7 +150,10 @@ export default function DeviceCheckPage() {
             </div>
             {cameraOn && (
               <video
-                ref={videoRef}
+                ref={(node) => {
+                  videoRef.current = node;
+                  if (node) node.srcObject = cameraStreamRef.current;
+                }}
                 autoPlay
                 muted
                 playsInline

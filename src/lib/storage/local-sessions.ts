@@ -1,3 +1,30 @@
+let storageScope: string | null = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? null : 'demo';
+export function setStorageScope(scope: string | null) { storageScope = scope; }
+function scopedKey(key: string) {
+  if (!storageScope) throw new Error('Sign in before accessing saved data.');
+  return `${key}:${storageScope}`;
+}
+function readArray<T>(key: string, valid: (item: unknown) => boolean): T[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(scopedKey(key)) ?? '[]');
+    return Array.isArray(value) ? value.filter(valid) as T[] : [];
+  } catch { return []; }
+}
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+function validSession(value: unknown) {
+  return record(value) && typeof value.id === 'string' && typeof value.role === 'string'
+    && typeof value.trackSlug === 'string' && Array.isArray(value.questionPlan)
+    && value.questionPlan.every(q => record(q) && typeof q.id === 'string' && typeof q.text === 'string' && Array.isArray(q.followUps))
+    && Array.isArray(value.turns) && value.turns.every(t => record(t) && typeof t.text === 'string'
+      && (t.speaker === 'ai' || t.speaker === 'user') && typeof t.startMs === 'number' && typeof t.endMs === 'number');
+}
+function validReport(value: unknown) {
+  if (!record(value) || typeof value.id !== 'string' || !record(value.deliveryMetrics)) return false;
+  return ReportSchema.safeParse(value.report).success;
+}
+import { ReportSchema } from '@/lib/ai/schemas/report';
 import type { SeedQuestion } from '@/lib/ai/question-bank';
 import type { ReportOutput } from '@/lib/ai/schemas/report';
 import type { DeliveryMetrics } from '@/lib/metrics/delivery';
@@ -39,7 +66,7 @@ export function saveSession(session: StoredSession) {
   if (typeof window === 'undefined') return;
   const all = listSessions().filter((s) => s.id !== session.id);
   all.unshift(session);
-  localStorage.setItem(SESSIONS_KEY, JSON.stringify(all.slice(0, 50)));
+  localStorage.setItem(scopedKey(SESSIONS_KEY), JSON.stringify(all.slice(0, 50)));
 }
 
 export function getSession(id: string): StoredSession | null {
@@ -48,18 +75,14 @@ export function getSession(id: string): StoredSession | null {
 
 export function listSessions(): StoredSession[] {
   if (typeof window === 'undefined') return [];
-  try {
-    return JSON.parse(localStorage.getItem(SESSIONS_KEY) ?? '[]') as StoredSession[];
-  } catch {
-    return [];
-  }
+  return readArray<StoredSession>(SESSIONS_KEY, validSession);
 }
 
 export function saveReport(report: StoredReport) {
   if (typeof window === 'undefined') return;
   const all = listReports().filter((r) => r.id !== report.id);
   all.unshift(report);
-  localStorage.setItem(REPORTS_KEY, JSON.stringify(all.slice(0, 50)));
+  localStorage.setItem(scopedKey(REPORTS_KEY), JSON.stringify(all.slice(0, 50)));
 }
 
 export function getReport(id: string): StoredReport | null {
@@ -68,11 +91,7 @@ export function getReport(id: string): StoredReport | null {
 
 export function listReports(): StoredReport[] {
   if (typeof window === 'undefined') return [];
-  try {
-    return JSON.parse(localStorage.getItem(REPORTS_KEY) ?? '[]') as StoredReport[];
-  } catch {
-    return [];
-  }
+  return readArray<StoredReport>(REPORTS_KEY, validReport);
 }
 
 export interface StoredStory {
@@ -109,31 +128,28 @@ const SAVED_QS_KEY = 'prism_saved_questions_v1';
 
 export function listStories(): StoredStory[] {
   if (typeof window === 'undefined') return [];
-  try {
-    return JSON.parse(localStorage.getItem(STORIES_KEY) ?? '[]') as StoredStory[];
-  } catch {
-    return [];
-  }
+  return readArray<StoredStory>(STORIES_KEY, v => record(v) && typeof v.id === 'string' && typeof v.title === 'string' && Array.isArray(v.competencies));
 }
 
 export function saveStory(story: StoredStory) {
   if (typeof window === 'undefined') return;
   const all = listStories().filter((s) => s.id !== story.id);
   all.unshift(story);
-  localStorage.setItem(STORIES_KEY, JSON.stringify(all));
+  localStorage.setItem(scopedKey(STORIES_KEY), JSON.stringify(all));
 }
 
 export function deleteStory(id: string) {
   if (typeof window === 'undefined') return;
   const all = listStories().filter((s) => s.id !== id);
-  localStorage.setItem(STORIES_KEY, JSON.stringify(all));
+  localStorage.setItem(scopedKey(STORIES_KEY), JSON.stringify(all));
 }
 
 export function getSavedPlan(): StoredPlan | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(PLAN_KEY);
-    return raw ? (JSON.parse(raw) as StoredPlan) : null;
+    const raw = localStorage.getItem(scopedKey(PLAN_KEY));
+    const value = raw ? JSON.parse(raw) : null;
+    return record(value) && Array.isArray(value.days) && value.days.every(d => record(d) && Array.isArray(d.tasks)) ? value as unknown as StoredPlan : null;
   } catch {
     return null;
   }
@@ -141,16 +157,12 @@ export function getSavedPlan(): StoredPlan | null {
 
 export function savePlan(plan: StoredPlan) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+  localStorage.setItem(scopedKey(PLAN_KEY), JSON.stringify(plan));
 }
 
 export function getSavedQuestionIds(): string[] {
   if (typeof window === 'undefined') return [];
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_QS_KEY) ?? '[]') as string[];
-  } catch {
-    return [];
-  }
+  return readArray<string>(SAVED_QS_KEY, v => typeof v === 'string');
 }
 
 export function toggleSavedQuestionId(id: string): string[] {
@@ -159,7 +171,7 @@ export function toggleSavedQuestionId(id: string): string[] {
   else current.add(id);
   const next = Array.from(current);
   if (typeof window !== 'undefined') {
-    localStorage.setItem(SAVED_QS_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedKey(SAVED_QS_KEY), JSON.stringify(next));
   }
   return next;
 }
@@ -181,9 +193,9 @@ export function exportAllUserData(): string {
 
 export function clearAllUserData() {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(SESSIONS_KEY);
-  localStorage.removeItem(REPORTS_KEY);
-  localStorage.removeItem(STORIES_KEY);
-  localStorage.removeItem(PLAN_KEY);
-  localStorage.removeItem(SAVED_QS_KEY);
+  localStorage.removeItem(scopedKey(SESSIONS_KEY));
+  localStorage.removeItem(scopedKey(REPORTS_KEY));
+  localStorage.removeItem(scopedKey(STORIES_KEY));
+  localStorage.removeItem(scopedKey(PLAN_KEY));
+  localStorage.removeItem(scopedKey(SAVED_QS_KEY));
 }
