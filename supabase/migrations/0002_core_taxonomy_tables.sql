@@ -84,7 +84,7 @@ create table if not exists public.questions (
   strong_answer_points jsonb not null default '[]'::jsonb,
   common_mistakes jsonb not null default '[]'::jsonb,
   follow_ups jsonb not null default '[]'::jsonb,
-  embedding vector(768),
+  embedding extensions.vector(768),
   is_public boolean not null default true,
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now())

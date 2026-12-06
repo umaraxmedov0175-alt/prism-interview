@@ -1,10 +1,12 @@
+import { safeReturnPath } from '@/lib/supabase/redirect';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/app';
+  const next = safeReturnPath(searchParams.get('next'));
+  const destination = new URL(next, origin);
 
   if (code) {
     const supabase = await createClient();
@@ -21,12 +23,14 @@ export async function GET(request: Request) {
           .eq('user_id', user.id)
           .single();
 
-        if (profile && !profile.onboarding_done) {
-          return NextResponse.redirect(`${origin}/onboarding`);
+        if (!profile || !profile.onboarding_done) {
+          const onboarding = new URL('/onboarding', origin);
+          onboarding.searchParams.set('next', next);
+          return NextResponse.redirect(onboarding);
         }
       }
 
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(destination);
     }
   }
 

@@ -11,3 +11,13 @@ Interview replies, feedback reports, and drills support Groq using server-side A
 Groq takes priority over Gemini when both keys are present. Without either key, deterministic local practice remains available. Provider errors do not silently switch to another provider. Groq's free plan has request and token limits; it is not unlimited. See https://console.groq.com/docs/rate-limits.
 
 Voice input and playback continue to use browser speech. Groq integration covers text generation, streaming interview replies, and JSON feedback; it does not establish a live audio connection.
+
+## Supabase connection
+
+The linked project is `lakprqtnrjgrfeweqxnl`. Set `NEXT_PUBLIC_SUPABASE_URL=https://lakprqtnrjgrfeweqxnl.supabase.co` and put its publishable key in `NEXT_PUBLIC_SUPABASE_ANON_KEY` (this variable accepts publishable keys too). No service-role key is needed for user sign-in, profile saving, or AI requests.
+
+In Supabase Auth URL Configuration, set Site URL to the production website and allow the exact production `/auth/callback` URL plus `http://localhost:3000/auth/callback` for local development. Configure email delivery for magic links. Google login is hidden unless `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`; turn it on only after the Supabase Google provider is configured.
+
+Onboarding writes authenticated profile settings to `profiles` using RLS. Interview history currently remains in account-specific browser storage; it is not yet synchronized to the session/report database tables.
+
+Initialization status: taxonomy and interview/report tables are installed with RLS. The profile/signup-trigger migration was declined by Supabase, so profile setup and the remaining policy/storage migrations still require completion before production readiness can be verified.

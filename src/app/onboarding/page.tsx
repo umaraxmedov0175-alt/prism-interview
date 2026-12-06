@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { safeReturnPath } from '@/lib/supabase/redirect';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,8 +24,18 @@ export default function OnboardingPage() {
   const [companies, setCompanies] = useState('');
   const [interviewDate, setInterviewDate] = useState('');
 
-  function handleFinish() {
-    router.push('/app');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  async function handleFinish() {
+    if (saving) return;
+    setSaving(true); setError('');
+    try {
+      if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+        const response = await fetch('/api/profile', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetRole,level,companies:companies.split(',').map(c=>c.trim()).filter(Boolean),interviewDate:interviewDate || null})});
+        if (!response.ok) throw new Error('Could not save your settings. Please try again.');
+      }
+      router.push(safeReturnPath(new URLSearchParams(window.location.search).get('next')));
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save settings.'); setSaving(false); }
   }
 
   return (
@@ -33,7 +44,7 @@ export default function OnboardingPage() {
         <CardHeader>
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span>Step {step} of 5</span>
-            <button type="button" onClick={handleFinish} className="hover:text-text">
+            <button type="button" onClick={handleFinish} disabled={saving} className="hover:text-text">
               Skip to dashboard
             </button>
           </div>
@@ -43,6 +54,7 @@ export default function OnboardingPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           {step === 1 && (
             <div className="space-y-2">
               <label htmlFor="targetRole" className="block text-sm font-medium text-text">
@@ -133,7 +145,7 @@ export default function OnboardingPage() {
                 Continue
               </Button>
             ) : (
-              <Button type="button" onClick={handleFinish}>
+              <Button type="button" onClick={handleFinish} disabled={saving}>
                 Finish setup
               </Button>
             )}

@@ -1,5 +1,7 @@
 'use client';
 
+import { safeReturnPath } from '@/lib/supabase/redirect';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -12,6 +14,12 @@ export default function LoginPage() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
+  function callbackUrl() {
+    const url = new URL('/auth/callback', window.location.origin);
+    url.searchParams.set('next', safeReturnPath(new URLSearchParams(window.location.search).get('next')));
+    return url.toString();
+  }
+
   async function handleGoogleLogin() {
     setStatus('loading');
     setErrorMsg('');
@@ -20,7 +28,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl(),
         },
       });
       if (error) throw error;
@@ -40,7 +48,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: callbackUrl(),
         },
       });
       if (error) throw error;
@@ -70,6 +78,8 @@ export default function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
+            {process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
+              <>
             <Button
               type="button"
               variant="secondary"
@@ -85,6 +95,9 @@ export default function LoginPage() {
               <span className="mx-3 shrink text-xs text-text-muted">or</span>
               <div className="flex-grow border-t border-border" />
             </div>
+
+              </>
+            )}
 
             {status === 'sent' ? (
               <div className="rounded-[8px] border border-success/30 bg-success/10 p-4 text-sm text-text">
