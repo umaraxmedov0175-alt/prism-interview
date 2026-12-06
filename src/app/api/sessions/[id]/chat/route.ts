@@ -1,7 +1,7 @@
 import { buildFallbackReply } from '@/lib/ai/fallback-interviewer';
 import { checkAiAccess } from '@/lib/ai/access';
 import { z } from 'zod';
-import { getGeminiClient, getTextModel } from '@/lib/ai/client';
+import { getTextClient, getTextModel } from '@/lib/ai/client';
 import { buildInterviewerSystemPrompt } from '@/lib/ai/prompts/interviewer';
 
 const ChatRequestSchema = z.object({
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const parsed = ChatRequestSchema.parse(body);
-    const ai = getGeminiClient();
+    const ai = getTextClient();
 
     if (!ai) {
       const reply = buildFallbackReply(parsed);

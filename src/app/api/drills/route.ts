@@ -1,7 +1,7 @@
 import { checkAiAccess } from '@/lib/ai/access';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, getTextModel } from '@/lib/ai/client';
+import { getTextClient, getTextModel } from '@/lib/ai/client';
 import { buildDrillPrompt } from '@/lib/ai/prompts/drill';
 import { DrillFeedbackSchema } from '@/lib/ai/schemas/report';
 
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const parsed = DrillRequestSchema.parse(body);
-    const ai = getGeminiClient();
+    const ai = getTextClient();
 
     if (!ai) {
       const hasNumbers = /\d+/.test(parsed.attemptText);

@@ -1,5 +1,5 @@
 import { groupAnswers } from './answer-groups';
-import { getGeminiClient, getTextModel } from '@/lib/ai/client';
+import { getTextClient, getTextModel } from '@/lib/ai/client';
 import { buildGraderPrompt, GRADER_PROMPT_VERSION } from '@/lib/ai/prompts/grader';
 import { MVP_TRACKS, type SeedQuestion } from '@/lib/ai/question-bank';
 import { ReportSchema, type ReportOutput } from '@/lib/ai/schemas/report';
@@ -129,7 +129,7 @@ function buildFallbackReport(
 export async function gradeSession(input: GradeSessionInput): Promise<GradeSessionResult> {
   const deliveryMetrics = computeDeliveryMetrics(input.turns);
   const track = MVP_TRACKS.find((t) => t.slug === input.trackSlug) ?? MVP_TRACKS[0];
-  const ai = getGeminiClient();
+  const ai = getTextClient();
 
   if (!ai) {
     return {
