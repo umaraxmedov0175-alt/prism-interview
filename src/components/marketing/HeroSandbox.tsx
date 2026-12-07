@@ -61,9 +61,9 @@ export function HeroSandbox() {
   const followUp = hasNumbers ? current.followUpWithNumbers : current.followUpNoNumbers;
 
   return (
-    <div className="rounded-[12px] border border-border bg-surface">
-      {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+    <div className="border border-border bg-bg">
+      {/* Instrument header bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2.5">
         <div className="flex items-center gap-1" role="tablist" aria-label="Try a track">
           {(Object.keys(SAMPLES) as Array<keyof typeof SAMPLES>).map((key) => {
             const active = track === key;
@@ -77,9 +77,9 @@ export function HeroSandbox() {
                   setTrack(key as 'behavioral' | 'system-design' | 'consulting');
                   setAnswer(SAMPLES[key].defaultAnswer);
                 }}
-                className={`rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-[4px] px-3 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-bg text-text shadow-xs border border-border'
+                    ? 'border border-border bg-bg text-text'
                     : 'text-text-muted hover:text-text'
                 }`}
               >
@@ -88,60 +88,76 @@ export function HeroSandbox() {
             );
           })}
         </div>
-        <span className="font-mono text-[11px] text-text-muted">Live rubric preview</span>
+        <span className="font-mono text-[11px] text-text-muted">Interactive rubric sandbox</span>
       </div>
 
-      {/* Question + Interactive Answer */}
-      <div className="space-y-4 p-5">
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-primary">Interviewer</p>
-          <p className="text-sm font-medium text-text">{current.question}</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="hero-sandbox-input" className="block text-xs text-text-muted">
-            Edit the answer below to watch follow-ups and metrics react
-          </label>
-          <textarea
-            id="hero-sandbox-input"
-            rows={3}
-            value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
-            className="w-full rounded-[8px] border border-border bg-bg p-3 text-sm text-text focus-visible:ring-2 focus-visible:ring-primary"
-          />
-        </div>
-
-        {/* Adaptive Follow-up */}
-        <div className="border-l-2 border-primary pl-3">
-          <p className="text-xs font-medium text-text-muted">Adaptive follow-up</p>
-          <p className="mt-0.5 text-sm text-text">{followUp}</p>
-        </div>
-
-        {/* Deterministic Telemetry */}
-        <div className="grid grid-cols-3 divide-x divide-border rounded-[8px] border border-border bg-bg py-2.5 text-center">
-          <div>
-            <p className="text-[11px] text-text-muted">Numbers</p>
-            <p className={`font-mono text-sm font-semibold ${hasNumbers ? 'text-success' : 'text-warning'}`}>
-              {hasNumbers ? 'Detected' : 'Missing'}
+      {/* Flush 2-column instrument split */}
+      <div className="grid divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        {/* Left: Prompt & Candidate Response */}
+        <div className="space-y-4 p-5 lg:col-span-7">
+          <div className="space-y-1">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-primary">
+              Interviewer Prompt
             </p>
+            <p className="text-base font-medium text-text">{current.question}</p>
           </div>
-          <div>
-            <p className="text-[11px] text-text-muted">Fillers</p>
-            <p className="font-mono text-sm font-semibold text-text">{metrics.fillerPercentage}%</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-text-muted">I vs We</p>
-            <p className="font-mono text-sm font-semibold text-text">
-              {metrics.iCount} / {metrics.weCount}
-            </p>
+
+          <div className="space-y-1.5">
+            <label htmlFor="hero-sandbox-input" className="block text-xs text-text-muted">
+              Edit the answer below to watch follow-ups and metrics react
+            </label>
+            <textarea
+              id="hero-sandbox-input"
+              rows={3}
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              className="w-full rounded-[4px] border border-border bg-surface/50 p-3 text-sm text-text focus-visible:ring-2 focus-visible:ring-primary"
+            />
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-text-muted">100% free, no credit card</span>
-          <Button size="sm" asChild>
-            <Link href="/app/practice/new">Run full session</Link>
-          </Button>
+        {/* Right: Adaptive Follow-up & Live Telemetry */}
+        <div className="flex flex-col justify-between gap-5 bg-surface/40 p-5 lg:col-span-5">
+          <div className="border-l-2 border-primary pl-3.5">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+              Adaptive Follow-up
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-text">{followUp}</p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 divide-x divide-border border border-border bg-bg py-2.5 text-center">
+              <div>
+                <p className="text-[11px] text-text-muted">Numbers</p>
+                <p
+                  className={`font-mono text-sm font-semibold ${
+                    hasNumbers ? 'text-success' : 'text-warning'
+                  }`}
+                >
+                  {hasNumbers ? 'Detected' : 'Missing'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-text-muted">Fillers</p>
+                <p className="font-mono text-sm font-semibold text-text">
+                  {metrics.fillerPercentage}%
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-text-muted">I vs We</p>
+                <p className="font-mono text-sm font-semibold text-text">
+                  {metrics.iCount} / {metrics.weCount}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-text-muted">100% free, no credit card</span>
+              <Button size="sm" asChild>
+                <Link href="/app/practice/new">Run full session</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

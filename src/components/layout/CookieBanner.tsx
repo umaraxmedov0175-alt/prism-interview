@@ -28,7 +28,7 @@ export function CookieBanner() {
     <div
       role="region"
       aria-label="Cookie consent"
-      className="fixed bottom-4 right-4 left-4 z-50 flex flex-col justify-between gap-3 rounded-[12px] border border-border bg-surface p-3.5 shadow-lg sm:left-auto sm:max-w-sm"
+      className="fixed bottom-4 right-4 left-4 z-50 flex flex-col justify-between gap-3 rounded-[4px] border border-border bg-bg p-3.5 shadow-sm sm:left-auto sm:max-w-sm"
     >
       <p className="text-xs text-text-muted">
         We use essential storage for your practice sessions and optional analytics only if you

@@ -71,14 +71,18 @@ const FAQS = [
 export default function HomePage() {
   return (
     <div className="bg-bg text-text">
-      {/* Hero — Asymmetric Split with Live Interactive Sandbox */}
-      <section className="border-b border-border py-16 sm:py-24">
-        <div className="mx-auto grid max-w-[1200px] gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-6 lg:col-span-6">
-            <h1 className="text-4xl font-semibold tracking-[-0.03em] text-text sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
+      {/* Hero — Architectural Grid + Instrument Serif Editorial Header + Interactive Sandbox */}
+      <section className="relative border-b border-border">
+        <div
+          aria-hidden="true"
+          className="bg-architectural-grid pointer-events-none absolute inset-0 opacity-35 [mask-image:linear-gradient(to_bottom,black_20%,transparent_90%)]"
+        />
+        <div className="relative mx-auto max-w-[1200px] px-4 pb-16 pt-16 sm:px-6 sm:pb-24 sm:pt-20">
+          <div className="max-w-3xl space-y-5">
+            <h1 className="font-display text-5xl leading-[1.02] text-text sm:text-6xl lg:text-[68px]">
               Practice the exact interview you are about to face.
             </h1>
-            <p className="max-w-[52ch] text-base leading-relaxed text-text-muted sm:text-lg">
+            <p className="max-w-[54ch] text-base leading-relaxed text-text-muted sm:text-lg">
               An AI interviewer that listens, asks adaptive follow-ups when your answer is vague,
               and grades every response against a published rubric. Practice-only, 100% free.
             </p>
@@ -92,16 +96,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="mt-12">
             <HeroSandbox />
           </div>
         </div>
       </section>
 
-      {/* Editorial 3-Step Ledger (no card boxes) */}
+      {/* Editorial 3-Step Ledger */}
       <section id="how-it-works" className="border-b border-border py-16 sm:py-20">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-          <h2 className="mb-10 text-2xl font-semibold tracking-[-0.025em] text-text sm:text-3xl">
+          <h2 className="font-display mb-8 text-3xl text-text sm:text-4xl">
             How a session works
           </h2>
           <div className="grid divide-y divide-border border-y border-border md:grid-cols-3 md:divide-x md:divide-y-0">
@@ -116,29 +120,29 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Hairline Track Index (no identical card grid) */}
+      {/* Hairline Track Index */}
       <section id="tracks" className="border-b border-border py-16 sm:py-20">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-semibold tracking-[-0.025em] text-text sm:text-3xl">
+              <h2 className="font-display text-3xl text-text sm:text-4xl">
                 Interview tracks &amp; workspaces
               </h2>
               <p className="text-sm text-text-muted">
                 Every track pairs domain rubrics with a dedicated interactive room.
               </p>
             </div>
-            <Link href="/app/practice/new" className="text-sm font-medium text-primary hover:underline">
+            <Link
+              href="/app/practice/new"
+              className="text-sm font-medium text-primary hover:underline"
+            >
               Configure a session
             </Link>
           </div>
 
           <div className="divide-y divide-border border-y border-border">
             {TRACK_ROWS.map((row) => (
-              <div
-                key={row.slug}
-                className="grid gap-3 py-4 sm:grid-cols-12 sm:items-center"
-              >
+              <div key={row.slug} className="grid gap-3 py-4 sm:grid-cols-12 sm:items-center">
                 <div className="sm:col-span-3">
                   <span className="font-medium text-text">{row.name}</span>
                 </div>
@@ -164,7 +168,7 @@ export default function HomePage() {
       <section id="sample-report" className="border-b border-border py-16 sm:py-20">
         <div className="mx-auto grid max-w-[1200px] gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
-            <h2 className="text-2xl font-semibold tracking-[-0.025em] text-text sm:text-3xl">
+            <h2 className="font-display text-3xl text-text sm:text-4xl">
               Scored against evidence, not vibes
             </h2>
             <p className="text-sm leading-relaxed text-text-muted">
@@ -172,7 +176,7 @@ export default function HomePage() {
               are computed deterministically in code, and top fixes link directly to a 2-minute
               retry drill.
             </p>
-            <div className="grid grid-cols-2 divide-x divide-border rounded-[12px] border border-border bg-surface p-4">
+            <div className="grid grid-cols-2 divide-x divide-border border border-border bg-surface p-4">
               <div>
                 <p className="text-xs text-text-muted">Sample Score</p>
                 <p className="mt-1 font-mono text-3xl font-semibold text-text">78 / 100</p>
@@ -184,7 +188,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="divide-y divide-border rounded-[12px] border border-border bg-surface lg:col-span-7">
+          <div className="divide-y divide-border border border-border bg-surface lg:col-span-7">
             {[
               {
                 dim: 'Structure / STAR',
@@ -211,7 +215,10 @@ export default function HomePage() {
                 tone: 'text-danger',
               },
             ].map((item) => (
-              <div key={item.dim} className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
+              <div
+                key={item.dim}
+                className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center"
+              >
                 <div className="space-y-0.5">
                   <p className="text-sm font-medium text-text">{item.dim}</p>
                   <p className="text-xs text-text-muted">{item.quote}</p>
@@ -229,9 +236,7 @@ export default function HomePage() {
       <section className="py-16 sm:py-20">
         <div className="mx-auto grid max-w-[1200px] gap-12 px-4 sm:px-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
-            <h2 className="text-2xl font-semibold tracking-[-0.025em] text-text">
-              Questions &amp; principles
-            </h2>
+            <h2 className="font-display text-3xl text-text">Questions &amp; principles</h2>
             <p className="text-sm leading-relaxed text-text-muted">
               100% free to run and practice. No live-interview copilot, no fabricated stories, and
               no hidden paywalls.

@@ -5,14 +5,11 @@ export function MarketingFooter() {
     <footer className="border-t border-border bg-bg py-12">
       <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-8 px-4 sm:flex-row sm:px-6">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 font-semibold text-text">
-            <span
-              aria-hidden="true"
-              className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-primary text-[11px] font-bold text-white"
-            >
-              P
+          <div className="flex items-baseline gap-1.5 text-text">
+            <span className="font-display text-2xl">Prism</span>
+            <span className="font-mono text-xs uppercase tracking-widest text-text-muted">
+              Interview
             </span>
-            <span>Prism: Interview</span>
           </div>
           <p className="max-w-xs text-sm text-text-muted">
             Honest AI interview practice. We train you before the interview—never during it.
@@ -29,13 +26,13 @@ export function MarketingFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/pricing" className="hover:text-text">
-                  Pricing
+                <Link href="/questions" className="hover:text-text">
+                  Questions
                 </Link>
               </li>
               <li>
-                <Link href="/auth/login" className="hover:text-text">
-                  Start free mock
+                <Link href="/app/practice/new" className="hover:text-text">
+                  Start mock
                 </Link>
               </li>
             </ul>
