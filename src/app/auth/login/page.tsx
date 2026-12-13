@@ -2,7 +2,7 @@
 
 import { safeReturnPath } from '@/lib/supabase/redirect';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,36 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get('error_description') || params.get('error');
+    if (err) {
+      setStatus('error');
+      setErrorMsg(err);
+    }
+
+    // Handle implicit hash tokens (#access_token=...&refresh_token=...) if Supabase sends them
+    if (window.location.hash && window.location.hash.includes('access_token=')) {
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      if (accessToken && refreshToken) {
+        setStatus('loading');
+        const supabase = createClient();
+        void supabase.auth
+          .setSession({ access_token: accessToken, refresh_token: refreshToken })
+          .then(({ error }) => {
+            if (error) {
+              setStatus('error');
+              setErrorMsg(error.message);
+            } else {
+              window.location.href = safeReturnPath(params.get('next'));
+            }
+          });
+      }
+    }
+  }, []);
 
   function callbackUrl() {
     const url = new URL('/auth/callback', window.location.origin);

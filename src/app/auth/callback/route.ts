@@ -1,38 +1,56 @@
-import { safeReturnPath } from '@/lib/supabase/redirect';
 import { NextResponse } from 'next/server';
+import type { EmailOtpType } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { safeReturnPath } from '@/lib/supabase/redirect';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  const tokenHash = searchParams.get('token_hash');
+  const type = searchParams.get('type') as EmailOtpType | null;
   const next = safeReturnPath(searchParams.get('next'));
   const destination = new URL(next, origin);
 
+  const supabase = await createClient();
+  let authError: string | null = null;
+
   if (code) {
-    const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('onboarding_done')
-          .eq('user_id', user.id)
-          .single();
-
-        if (!profile || !profile.onboarding_done) {
-          const onboarding = new URL('/onboarding', origin);
-          onboarding.searchParams.set('next', next);
-          return NextResponse.redirect(onboarding);
-        }
-      }
-
-      return NextResponse.redirect(destination);
-    }
+    if (error) authError = error.message;
+  } else if (tokenHash && type) {
+    const { error } = await supabase.auth.verifyOtp({
+      type,
+      token_hash: tokenHash,
+    });
+    if (error) authError = error.message;
+  } else {
+    const errDesc = searchParams.get('error_description') || searchParams.get('error');
+    authError = errDesc || 'Missing authentication code or token.';
   }
 
-  return NextResponse.redirect(`${origin}/auth/login?error=auth_callback_failed`);
+  if (!authError) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('onboarding_done')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile || !profile.onboarding_done) {
+        const onboarding = new URL('/onboarding', origin);
+        onboarding.searchParams.set('next', next);
+        return NextResponse.redirect(onboarding);
+      }
+    }
+
+    return NextResponse.redirect(destination);
+  }
+
+  const loginUrl = new URL('/auth/login', origin);
+  loginUrl.searchParams.set('error', authError);
+  return NextResponse.redirect(loginUrl);
 }

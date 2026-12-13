@@ -15,6 +15,17 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // If Supabase redirected to / (Site URL) with ?code= or ?token_hash= instead of /auth/callback,
+  // forward to /auth/callback preserving all query parameters.
+  if (
+    request.nextUrl.pathname === '/' &&
+    (request.nextUrl.searchParams.has('code') || request.nextUrl.searchParams.has('token_hash'))
+  ) {
+    const cbUrl = request.nextUrl.clone();
+    cbUrl.pathname = '/auth/callback';
+    return NextResponse.redirect(cbUrl);
+  }
+
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll() {
