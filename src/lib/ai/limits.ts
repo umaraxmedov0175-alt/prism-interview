@@ -1,6 +1,6 @@
 export type AiKind = 'chat' | 'report' | 'drill';
 
-// Keep in step with public.consume_ai_quota in supabase/migrations/0007.
+// Keep in step with public.consume_ai_quota in supabase/migrations (ai_quota_and_profile_privileges).
 export const DAILY_AI_LIMITS: Record<AiKind, number> = { chat: 200, report: 20, drill: 50 };
 
 const counts = new Map<string, number>();

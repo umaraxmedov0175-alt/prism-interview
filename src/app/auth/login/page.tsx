@@ -1,5 +1,6 @@
 'use client';
 
+import { authErrorCode, authErrorMessage } from '@/lib/supabase/auth-errors';
 import { safeReturnPath } from '@/lib/supabase/redirect';
 
 import { useEffect, useState } from 'react';
@@ -8,6 +9,8 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Mail, ArrowLeft } from 'lucide-react';
+
+const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -20,16 +23,16 @@ export default function LoginPage() {
   } | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const err = params.get('error_description') || params.get('error');
-    if (err) {
-      setStatus('error');
-      setErrorMsg(err);
-    }
-
     // Some Supabase links put the session in the address (#access_token=...). Anyone can make
     // such a link, so ask first: otherwise it could sign people in to somebody else's account.
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const errorCode =
+      authErrorCode(new URLSearchParams(window.location.search)) ?? authErrorCode(hashParams);
+    if (errorCode) {
+      setStatus('error');
+      setErrorMsg(authErrorMessage(errorCode));
+    }
+
     const access_token = hashParams.get('access_token');
     const refresh_token = hashParams.get('refresh_token');
     if (access_token && refresh_token) {
@@ -55,7 +58,7 @@ export default function LoginPage() {
     if (error) {
       setLinkSession(null);
       setStatus('error');
-      setErrorMsg(error.message);
+      setErrorMsg(authErrorMessage(error.code));
       return;
     }
     window.location.href = safeReturnPath(new URLSearchParams(window.location.search).get('next'));
@@ -82,9 +85,9 @@ export default function LoginPage() {
         },
       });
       if (error) throw error;
-    } catch (err) {
+    } catch {
       setStatus('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Could not start Google sign-in.');
+      setErrorMsg('Could not start Google sign-in. Try again.');
     }
   }
 
@@ -101,11 +104,15 @@ export default function LoginPage() {
           emailRedirectTo: callbackUrl(),
         },
       });
-      if (error) throw error;
+      if (error) {
+        setStatus('error');
+        setErrorMsg(authErrorMessage(error.code));
+        return;
+      }
       setStatus('sent');
-    } catch (err) {
+    } catch {
       setStatus('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Could not send magic link.');
+      setErrorMsg('Could not send the sign-in link. Check your connection and try again.');
     }
   }
 
@@ -128,7 +135,9 @@ export default function LoginPage() {
           <CardHeader>
             <CardTitle className="display text-4xl">Sign in to Prism: Interview</CardTitle>
             <CardDescription>
-              No passwords stored. Continue with Google or a one-time email link.
+              {googleEnabled
+                ? 'No passwords stored. Continue with Google or a one-time email link.'
+                : 'No passwords stored. We email you a one-time sign-in link.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -145,7 +154,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
+            {googleEnabled && (
               <>
                 <Button
                   type="button"
@@ -166,9 +175,23 @@ export default function LoginPage() {
             )}
 
             {status === 'sent' ? (
-              <div className="border border-success/30 bg-success/10 p-4 text-sm text-text">
-                Check your inbox at <span className="font-mono font-medium">{email}</span> for your
-                sign-in link.
+              <div className="space-y-3">
+                <p
+                  role="status"
+                  className="border border-success/30 bg-success/10 p-4 text-sm text-text"
+                >
+                  Check your inbox at <span className="font-mono font-medium">{email}</span> for
+                  your sign-in link. Open it in this browser. If it does not arrive in a few
+                  minutes, check your spam folder.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setStatus('idle')}
+                >
+                  Change email or send again
+                </Button>
               </div>
             ) : (
               <form onSubmit={handleMagicLink} className="space-y-3">

@@ -23,9 +23,9 @@ export async function checkAiAccess(kind: AiKind): Promise<Response | null> {
 
     const quota = await client.rpc('consume_ai_quota', { p_kind: kind });
     if (quota.error) {
-      // PGRST202: migration 0007 is not applied yet. The local limiter still applies.
+      // PGRST202: the ai_quota_and_profile_privileges migration is not applied yet. The local limiter still applies.
       if (quota.error.code !== 'PGRST202') throw quota.error;
-      console.warn('consume_ai_quota is missing. Apply migration 0007 to share AI limits.');
+      console.warn('consume_ai_quota is missing. Apply the ai_quota_and_profile_privileges migration to share AI limits.');
     } else if (quota.data !== true) {
       return limitReached();
     }
