@@ -1,3 +1,5 @@
+import { CASE_LIBRARY } from '@/lib/ai/cases';
+
 export interface SeedTrack {
   slug: string;
   name: string;
@@ -12,6 +14,9 @@ export interface SeedQuestion {
   text: string;
   whyAsked: string;
   followUps: string[];
+  difficulty: 'easy' | 'medium' | 'hard';
+  /** The coding problem or case that opens in the workspace for this question. */
+  workspaceId?: string;
 }
 
 export const MVP_TRACKS: SeedTrack[] = [
@@ -56,7 +61,8 @@ export const MVP_TRACKS: SeedTrack[] = [
   {
     slug: 'system-design',
     name: 'System Design',
-    description: 'Requirements scoping, capacity estimates, architecture, data modeling, and trade-offs.',
+    description:
+      'Requirements scoping, capacity estimates, architecture, data modeling, and trade-offs.',
     rubric: [
       { name: 'Requirements & scoping', weight: 15 },
       { name: 'Capacity & scale estimates', weight: 10 },
@@ -69,7 +75,8 @@ export const MVP_TRACKS: SeedTrack[] = [
   {
     slug: 'consulting',
     name: 'Consulting & Case',
-    description: 'MECE problem structuring, quantitative case math, exhibit synthesis, and executive recommendations.',
+    description:
+      'MECE problem structuring, quantitative case math, exhibit synthesis, and executive recommendations.',
     rubric: [
       { name: 'MECE problem structuring', weight: 25 },
       { name: 'Quantitative accuracy & case math', weight: 25 },
@@ -79,6 +86,12 @@ export const MVP_TRACKS: SeedTrack[] = [
     ],
   },
 ];
+
+function casePrompt(id: string): string {
+  const study = CASE_LIBRARY.find((c) => c.id === id);
+  if (!study) throw new Error(`Unknown case: ${id}`);
+  return study.prompt;
+}
 
 export const MVP_QUESTIONS: SeedQuestion[] = [
   {
@@ -91,6 +104,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
       'What was your specific individual role in resolving it?',
       'What would you do differently next time?',
     ],
+    difficulty: 'easy',
   },
   {
     id: 'beh-2',
@@ -102,6 +116,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
       'What measurable impact did your recovery steps have?',
       'How did you communicate the risk to stakeholders?',
     ],
+    difficulty: 'medium',
   },
   {
     id: 'beh-3',
@@ -113,6 +128,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
       'What trade-offs did you weigh?',
       'How did the outcome turn out, and how did you measure it?',
     ],
+    difficulty: 'medium',
   },
   {
     id: 'beh-4',
@@ -124,6 +140,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
       'What part did you personally own vs. the rest of the team?',
       'What numbers changed after launch?',
     ],
+    difficulty: 'easy',
   },
   {
     id: 'hr-1',
@@ -132,6 +149,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
     text: 'Tell me about yourself and walk me through why this role makes sense next.',
     whyAsked: 'Assesses narrative clarity and alignment with the target role.',
     followUps: ['Which past project is most relevant to this role?'],
+    difficulty: 'easy',
   },
   {
     id: 'hr-2',
@@ -140,6 +158,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
     text: 'What is one real weakness you are actively working to improve?',
     whyAsked: 'Tests honesty and concrete self-improvement habits.',
     followUps: ['Give a recent example where that showed up.'],
+    difficulty: 'medium',
   },
   {
     id: 'hr-3',
@@ -148,6 +167,7 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
     text: 'Why are you interested in this company and team specifically?',
     whyAsked: 'Separates genuine preparation from generic applications.',
     followUps: ['What product or engineering challenge excites you most here?'],
+    difficulty: 'easy',
   },
   {
     id: 'swe-1',
@@ -155,7 +175,11 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
     category: 'Backend & Debugging',
     text: 'How would you debug a sudden spike in p95 API latency in production?',
     whyAsked: 'Tests systematic root-cause analysis across metrics, DB, and network.',
-    followUps: ['What would you check first in the database?', 'How would you prevent regressions?'],
+    followUps: [
+      'What would you check first in the database?',
+      'How would you prevent regressions?',
+    ],
+    difficulty: 'medium',
   },
   {
     id: 'swe-2',
@@ -164,6 +188,8 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
     text: 'How would you design an LRU Cache with O(1) get and put operations?',
     whyAsked: 'Checks data structure composition (hash map + doubly linked list) and edge cases.',
     followUps: ['What happens when capacity is 0 or 1?', 'What is the space complexity?'],
+    difficulty: 'hard',
+    workspaceId: 'lru-cache',
   },
   {
     id: 'swe-3',
@@ -172,49 +198,526 @@ export const MVP_QUESTIONS: SeedQuestion[] = [
     text: 'Explain idempotency in REST APIs and how you implement it for critical endpoints.',
     whyAsked: 'Tests production reliability thinking and distributed edge cases.',
     followUps: ['How do you handle concurrent duplicate requests?'],
+    difficulty: 'medium',
   },
   {
     id: 'sys-1',
     trackSlug: 'system-design',
     category: 'Distributed Systems',
     text: 'Design a distributed rate limiter that supports per-user and per-IP quotas across multiple regions.',
-    whyAsked: 'Evaluates requirements scoping, token/sliding-window algorithms, Redis/atomic counters, and failure modes.',
+    whyAsked:
+      'Evaluates requirements scoping, token/sliding-window algorithms, Redis/atomic counters, and failure modes.',
     followUps: [
       'How do you handle clock skew and race conditions across nodes?',
       'What happens if the rate-limiter store is temporarily unreachable — fail open or fail closed?',
     ],
+    difficulty: 'hard',
   },
   {
     id: 'sys-2',
     trackSlug: 'system-design',
     category: 'Data & Scale',
     text: 'Design a scalable URL shortener with custom aliases, click analytics, and 99.99% read availability.',
-    whyAsked: 'Tests back-of-the-envelope capacity math, key generation, caching, and read/write path separation.',
+    whyAsked:
+      'Tests back-of-the-envelope capacity math, key generation, caching, and read/write path separation.',
     followUps: [
       'How would you partition the database and avoid hot keys?',
       'How would you stream click analytics without slowing down redirects?',
     ],
+    difficulty: 'medium',
   },
   {
     id: 'con-1',
     trackSlug: 'consulting',
     category: 'Profitability',
     text: 'A B2B SaaS client saw net margin drop from 22% to 14% despite 12% revenue growth. How would you diagnose and address this?',
-    whyAsked: 'Tests MECE profit-tree structuring, unit economics, and disciplined hypothesis testing.',
+    whyAsked:
+      'Tests MECE profit-tree structuring, unit economics, and disciplined hypothesis testing.',
     followUps: [
       'Which cost buckets would you examine first: COGS, S&M, R&D, or G&A?',
       'If customer acquisition cost rose 35%, what levers would you recommend?',
     ],
+    difficulty: 'medium',
   },
   {
     id: 'con-2',
     trackSlug: 'consulting',
     category: 'Market Entry',
     text: 'A European specialty coffee chain is considering entering the US market. Should they enter, and how?',
-    whyAsked: 'Assesses market sizing, competitive positioning, channel economics, and go-to-market sequencing.',
+    whyAsked:
+      'Assesses market sizing, competitive positioning, channel economics, and go-to-market sequencing.',
     followUps: [
       'How would you size the addressable US specialty coffee market in year one?',
       'What are the biggest operational risks of a flagship-first vs. franchise rollout?',
     ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'beh-5',
+    trackSlug: 'behavioral',
+    category: 'Failure',
+    text: 'Tell me about a time you failed at something that mattered. What happened next?',
+    whyAsked: 'Shows whether you take responsibility and change how you work afterwards.',
+    followUps: [
+      'What was your own part in the failure?',
+      'What do you do differently now because of it?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'beh-6',
+    trackSlug: 'behavioral',
+    category: 'Leadership',
+    text: 'Describe a time you led a group without having formal authority over them.',
+    whyAsked: 'Tests influence, trust building and how you set direction for others.',
+    followUps: [
+      'How did you win over the person who was least convinced?',
+      'What did the group achieve in the end?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'beh-7',
+    trackSlug: 'behavioral',
+    category: 'Feedback',
+    text: 'Tell me about the most difficult feedback you have received. What did you do with it?',
+    whyAsked: 'Checks self-awareness and whether feedback leads to a visible change.',
+    followUps: ['How did you know that the change worked?'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'beh-8',
+    trackSlug: 'behavioral',
+    category: 'Prioritization',
+    text: 'Describe a time you had more work than you could finish. How did you decide what to do first?',
+    whyAsked:
+      'Looks for a clear way to choose, and for how you tell people what will not get done.',
+    followUps: [
+      'What did you decide to drop, and who did you tell?',
+      'Looking back, was it the right order?',
+    ],
+    difficulty: 'easy',
+  },
+  {
+    id: 'beh-9',
+    trackSlug: 'behavioral',
+    category: 'Customer Focus',
+    text: 'Tell me about a time you changed your plan because of something a customer or user told you.',
+    whyAsked: 'Tests whether you listen to users and act on evidence.',
+    followUps: [
+      'How did you check that other users had the same need?',
+      'What changed for them afterwards?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'beh-10',
+    trackSlug: 'behavioral',
+    category: 'Initiative',
+    text: 'Tell me about a problem you noticed and fixed before anyone asked you to.',
+    whyAsked: 'Measures ownership beyond the job description.',
+    followUps: [
+      'How did you decide it was worth your time?',
+      'What was the result, in numbers if you have them?',
+    ],
+    difficulty: 'easy',
+  },
+  {
+    id: 'beh-11',
+    trackSlug: 'behavioral',
+    category: 'Conflict',
+    text: 'Describe a time you worked with someone who was not doing their share. How did you handle it?',
+    whyAsked: 'Looks at directness, fairness and how you protect the result.',
+    followUps: ['What exactly did you say to them?', 'When would you have involved a manager?'],
+    difficulty: 'medium',
+  },
+  {
+    id: 'beh-12',
+    trackSlug: 'behavioral',
+    category: 'Learning',
+    text: 'Tell me about a time you had to learn something new very quickly to finish a task.',
+    whyAsked: 'Shows how you learn under pressure and where you look for help.',
+    followUps: ['How did you know what you could safely skip?'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'beh-13',
+    trackSlug: 'behavioral',
+    category: 'Influence',
+    text: 'Describe a decision you disagreed with but had to support. What did you do?',
+    whyAsked: 'Tests whether you can argue honestly and then commit.',
+    followUps: [
+      'How did you raise your concerns before the decision?',
+      'What did you tell your own team?',
+    ],
+    difficulty: 'hard',
+  },
+  {
+    id: 'beh-14',
+    trackSlug: 'behavioral',
+    category: 'Ethics',
+    text: 'Tell me about a time doing the right thing was slower or more expensive. What did you choose?',
+    whyAsked: 'Checks integrity when there is a real cost.',
+    followUps: ['Who disagreed with you, and why?', 'What did it cost?'],
+    difficulty: 'hard',
+  },
+  {
+    id: 'beh-15',
+    trackSlug: 'behavioral',
+    category: 'Change',
+    text: 'Tell me about a time the goal of your project changed halfway through. How did you adapt?',
+    whyAsked: 'Measures flexibility and how you keep people together during change.',
+    followUps: ['What work did you throw away?', 'How did you keep the team motivated?'],
+    difficulty: 'hard',
+  },
+  {
+    id: 'hr-4',
+    trackSlug: 'general-hr',
+    category: 'Strengths',
+    text: 'What are you better at than most people in your field? Give me an example.',
+    whyAsked: 'Looks for an honest strength with evidence that fits the role.',
+    followUps: ['How would that strength help in this role?'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'hr-5',
+    trackSlug: 'general-hr',
+    category: 'Career Goals',
+    text: 'Where do you want to be in three years, and how does this role help?',
+    whyAsked: 'Checks that the role fits your direction and that you have thought about it.',
+    followUps: ['What would you need to learn here first?'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'hr-6',
+    trackSlug: 'general-hr',
+    category: 'Job Change',
+    text: 'Why are you leaving your current role, or why did you leave your last one?',
+    whyAsked: 'Tests professionalism and what really motivates you.',
+    followUps: ['What would have made you stay?'],
+    difficulty: 'medium',
+  },
+  {
+    id: 'hr-7',
+    trackSlug: 'general-hr',
+    category: 'Work Style',
+    text: 'Describe the manager and team you do your best work with.',
+    whyAsked: 'Helps both sides see if the working style fits.',
+    followUps: ['Tell me about a time you worked with the opposite kind of manager.'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'hr-8',
+    trackSlug: 'general-hr',
+    category: 'Career Gap',
+    text: 'Walk me through a gap or an unusual step in your career history.',
+    whyAsked: 'Checks that you can explain your path calmly and clearly.',
+    followUps: ['What did you take from that period?'],
+    difficulty: 'medium',
+  },
+  {
+    id: 'hr-9',
+    trackSlug: 'general-hr',
+    category: 'Salary',
+    text: 'What are your salary expectations for this role?',
+    whyAsked: 'Tests preparation and whether expectations match the range.',
+    followUps: ['How did you arrive at that range?', 'What matters to you besides salary?'],
+    difficulty: 'hard',
+  },
+  {
+    id: 'hr-10',
+    trackSlug: 'general-hr',
+    category: 'Differentiation',
+    text: 'We have several strong candidates. Why should we choose you?',
+    whyAsked: 'Asks you to connect your evidence to what the role needs.',
+    followUps: ['Which requirement in the job description are you weakest on?'],
+    difficulty: 'medium',
+  },
+  {
+    id: 'hr-11',
+    trackSlug: 'general-hr',
+    category: 'Pressure',
+    text: 'How do you handle stress when several deadlines meet?',
+    whyAsked: 'Looks for real habits instead of a general claim.',
+    followUps: ['When did that last happen, and what did you do?'],
+    difficulty: 'medium',
+  },
+  {
+    id: 'hr-12',
+    trackSlug: 'general-hr',
+    category: 'Remote Work',
+    text: 'How do you keep people informed when you work remotely or across time zones?',
+    whyAsked: 'Checks written communication and reliability.',
+    followUps: ['Tell me about a misunderstanding that happened remotely.'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'swe-4',
+    trackSlug: 'software-engineering',
+    category: 'Coding',
+    text: 'Find the two numbers in an array that add up to a target. Explain your approach, then code it in the editor.',
+    whyAsked: 'Checks that you can explain a simple approach, improve it and write correct code.',
+    followUps: [
+      'What are the time and space costs of your solution?',
+      'What changes if the array is already sorted?',
+    ],
+    difficulty: 'easy',
+    workspaceId: 'two-sum',
+  },
+  {
+    id: 'swe-5',
+    trackSlug: 'software-engineering',
+    category: 'Coding',
+    text: 'Check whether a string of brackets is valid. Explain your approach, then code it in the editor.',
+    whyAsked: 'Tests choice of data structure and care with edge cases.',
+    followUps: ['Which inputs would break a simple counter?', 'What are the time and space costs?'],
+    difficulty: 'easy',
+    workspaceId: 'valid-parentheses',
+  },
+  {
+    id: 'swe-6',
+    trackSlug: 'software-engineering',
+    category: 'Databases',
+    text: 'A query that was fast last month is now slow. How do you find out why and fix it?',
+    whyAsked: 'Tests reading query plans, indexing and thinking about data growth.',
+    followUps: [
+      'When would adding an index make things worse?',
+      'How would you test the fix safely?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'swe-7',
+    trackSlug: 'software-engineering',
+    category: 'Testing',
+    text: 'How do you decide what to test, and at which level, for a new feature?',
+    whyAsked: 'Looks for judgment about risk instead of a fixed coverage number.',
+    followUps: ['What would you do with a test that fails only sometimes?'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'swe-8',
+    trackSlug: 'software-engineering',
+    category: 'Concurrency',
+    text: 'Two requests update the same bank balance at the same moment. How do you prevent a wrong result?',
+    whyAsked: 'Tests understanding of race conditions, transactions and locking.',
+    followUps: [
+      'When would you choose optimistic over pessimistic locking?',
+      'How would you prove that the fix works?',
+    ],
+    difficulty: 'hard',
+  },
+  {
+    id: 'swe-9',
+    trackSlug: 'software-engineering',
+    category: 'Code Review',
+    text: 'You are reviewing a large change that works but is hard to understand. What do you do?',
+    whyAsked: 'Checks code quality standards and how you give feedback.',
+    followUps: ['Which comments would block the change, and which would not?'],
+    difficulty: 'easy',
+  },
+  {
+    id: 'swe-10',
+    trackSlug: 'software-engineering',
+    category: 'Security',
+    text: 'How would you store passwords and keep users signed in safely in a web application?',
+    whyAsked: 'Tests practical security knowledge: hashing, sessions and common attacks.',
+    followUps: [
+      'How would you react if the user table leaked?',
+      'Where would you keep the session token in the browser?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'swe-11',
+    trackSlug: 'software-engineering',
+    category: 'Migration',
+    text: 'How would you change a column in a large, busy table without downtime?',
+    whyAsked: 'Tests careful rollout, backward compatibility and rollback planning.',
+    followUps: [
+      'How do old and new versions of the code run side by side?',
+      'At which step can you no longer go back?',
+    ],
+    difficulty: 'hard',
+  },
+  {
+    id: 'swe-12',
+    trackSlug: 'software-engineering',
+    category: 'Architecture',
+    text: 'When would you split part of a monolith into its own service, and when would you not?',
+    whyAsked: 'Looks for balanced trade-offs instead of following a trend.',
+    followUps: ['How would you keep data consistent between the two?'],
+    difficulty: 'hard',
+  },
+  {
+    id: 'sys-3',
+    trackSlug: 'system-design',
+    category: 'Messaging',
+    text: 'Design a chat application with one-to-one messages, group chats and read receipts.',
+    whyAsked: 'Tests real-time delivery, message ordering and storage for conversations.',
+    followUps: [
+      'How do you deliver messages to a phone that was offline?',
+      'How do you keep the order of messages in a large group?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'sys-4',
+    trackSlug: 'system-design',
+    category: 'Feeds',
+    text: 'Design the home feed of a social network with 100 million daily users.',
+    whyAsked: 'Tests fan-out choices, caching and ranking at scale.',
+    followUps: [
+      'How do you handle an account with 50 million followers?',
+      'What happens when a post is deleted?',
+    ],
+    difficulty: 'hard',
+  },
+  {
+    id: 'sys-5',
+    trackSlug: 'system-design',
+    category: 'Notifications',
+    text: 'Design a notification service that sends push, email and SMS messages for many products.',
+    whyAsked: 'Tests queues, retries, user preferences and duplicate prevention.',
+    followUps: [
+      'How do you avoid sending the same message twice?',
+      'What do you do when an SMS provider is down?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'sys-6',
+    trackSlug: 'system-design',
+    category: 'Payments',
+    text: 'Design a payment system for an online shop that must never charge a customer twice.',
+    whyAsked: 'Tests idempotency, transaction states and reconciliation.',
+    followUps: [
+      'What if the payment provider times out?',
+      'How do you find and repair mismatches later?',
+    ],
+    difficulty: 'hard',
+  },
+  {
+    id: 'sys-7',
+    trackSlug: 'system-design',
+    category: 'Files',
+    text: 'Design a file storage service like Dropbox with sync across devices.',
+    whyAsked: 'Tests chunking, metadata design, conflict handling and large uploads.',
+    followUps: [
+      'What happens when two devices edit the same file offline?',
+      'How do you avoid uploading a file that already exists?',
+    ],
+    difficulty: 'hard',
+  },
+  {
+    id: 'sys-8',
+    trackSlug: 'system-design',
+    category: 'Search',
+    text: 'Design the autocomplete suggestions for a search box.',
+    whyAsked: 'Tests low-latency reads, data structures and refresh of popular queries.',
+    followUps: [
+      'How quickly should a new trending search appear?',
+      'How would you personalize suggestions?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'sys-9',
+    trackSlug: 'system-design',
+    category: 'Booking',
+    text: 'Design a ticket booking system for concerts where thousands of people want the same seats.',
+    whyAsked: 'Tests contention, temporary holds and fairness under a traffic spike.',
+    followUps: [
+      'How long do you hold a seat, and what happens when the hold ends?',
+      'How do you keep the site up when sales open?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'con-3',
+    trackSlug: 'consulting',
+    category: 'Profitability',
+    text: casePrompt('northstar-roasters-profitability'),
+    whyAsked: 'Tests profit structuring, reading exhibits and turning numbers into actions.',
+    followUps: [
+      'Which cost line explains most of the profit decline?',
+      'What would you tell the CEO to do in the first month?',
+    ],
+    difficulty: 'medium',
+    workspaceId: 'northstar-roasters-profitability',
+  },
+  {
+    id: 'con-4',
+    trackSlug: 'consulting',
+    category: 'Market Entry',
+    text: casePrompt('kestrel-ev-fleet-entry'),
+    whyAsked: 'Tests market attractiveness, entry options and unit economics.',
+    followUps: [
+      'What would have to be true for this to pay back in three years?',
+      'Would you build, buy or partner?',
+    ],
+    difficulty: 'hard',
+    workspaceId: 'kestrel-ev-fleet-entry',
+  },
+  {
+    id: 'con-5',
+    trackSlug: 'consulting',
+    category: 'Market Sizing',
+    text: casePrompt('veridian-ai-scribe-sizing'),
+    whyAsked: 'Tests a clear top-down estimate and a check of the result.',
+    followUps: [
+      'Which assumption changes your answer the most?',
+      'How would you check the number from the bottom up?',
+    ],
+    difficulty: 'medium',
+    workspaceId: 'veridian-ai-scribe-sizing',
+  },
+  {
+    id: 'con-6',
+    trackSlug: 'consulting',
+    category: 'Market Sizing',
+    text: 'How many electric scooters could a rental company put on the streets of a city of two million people?',
+    whyAsked: 'Tests a structured estimate from simple assumptions.',
+    followUps: [
+      'Which assumption are you least sure about?',
+      'How would winter change your number?',
+    ],
+    difficulty: 'easy',
+  },
+  {
+    id: 'con-7',
+    trackSlug: 'consulting',
+    category: 'Pricing',
+    text: 'A gym chain wants to raise its monthly price by 15%. Should it, and how would you find out?',
+    whyAsked: 'Tests price sensitivity, customer groups and break-even thinking.',
+    followUps: [
+      'How many members can they lose before the change costs money?',
+      'How would you test it before a full rollout?',
+    ],
+    difficulty: 'easy',
+  },
+  {
+    id: 'con-8',
+    trackSlug: 'consulting',
+    category: 'Growth',
+    text: 'A regional supermarket has flat sales for three years. Where could growth come from?',
+    whyAsked: 'Tests a complete structure for growth and a clear order of priorities.',
+    followUps: [
+      'Which option would you test first, and why?',
+      'What could go wrong with your first choice?',
+    ],
+    difficulty: 'medium',
+  },
+  {
+    id: 'con-9',
+    trackSlug: 'consulting',
+    category: 'Operations',
+    text: 'A hospital wants to cut waiting time in its emergency room by 30%. How would you approach it?',
+    whyAsked: 'Tests process thinking, finding the bottleneck and working with constraints.',
+    followUps: [
+      'Which data would you ask for on the first day?',
+      'How do you make sure that care does not get worse?',
+    ],
+    difficulty: 'hard',
   },
 ];

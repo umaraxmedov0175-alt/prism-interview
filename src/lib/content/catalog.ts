@@ -1,32 +1,83 @@
-import { MVP_QUESTIONS, type SeedQuestion } from '@/lib/ai/question-bank';
+import { MVP_QUESTIONS, MVP_TRACKS, type SeedQuestion } from '@/lib/ai/question-bank';
 
 export interface PublicQuestion extends SeedQuestion {
   slug: string;
-  difficulty: 'easy' | 'medium' | 'hard';
-  competencies: string[];
+  trackName: string;
   strongAnswerPoints: string[];
   commonMistakes: string[];
 }
 
-export const PUBLIC_QUESTIONS: PublicQuestion[] = MVP_QUESTIONS.map((q, idx) => ({
+const TRACK_ADVICE: Record<
+  string,
+  Pick<PublicQuestion, 'strongAnswerPoints' | 'commonMistakes'>
+> = {
+  behavioral: {
+    strongAnswerPoints: [
+      'One real example with just enough context',
+      'What you did yourself, and why you chose it',
+      'A result you can measure, and what you learned',
+    ],
+    commonMistakes: [
+      'Saying what you would do instead of what you did',
+      'Saying "we" so often that your own part is unclear',
+      'Stopping before the result',
+    ],
+  },
+  'general-hr': {
+    strongAnswerPoints: [
+      'A direct answer in the first sentence',
+      'A short example that supports it',
+      'A clear link to this role and company',
+    ],
+    commonMistakes: [
+      'Repeating the CV from top to bottom',
+      'An answer that would fit any company',
+      'Criticizing a past employer',
+    ],
+  },
+  'software-engineering': {
+    strongAnswerPoints: [
+      'Questions about requirements and limits before the solution',
+      'More than one approach, with the trade-offs between them',
+      'Edge cases, cost and how you would test it',
+    ],
+    commonMistakes: [
+      'Starting to code without explaining the plan',
+      'Naming a tool without saying why it fits',
+      'Forgetting failure cases',
+    ],
+  },
+  'system-design': {
+    strongAnswerPoints: [
+      'Agreed requirements and a rough estimate of the load',
+      'A simple design first, with its APIs and data model',
+      'The main bottleneck, how it fails and how you handle that',
+    ],
+    commonMistakes: [
+      'Drawing components before agreeing on requirements',
+      'Adding technology without a reason',
+      'Leaving out failures and trade-offs',
+    ],
+  },
+  consulting: {
+    strongAnswerPoints: [
+      'A clear structure without gaps or overlaps',
+      'Correct arithmetic, said out loud with its units',
+      'A recommendation first, then reasons, risks and next steps',
+    ],
+    commonMistakes: [
+      'Using a memorized framework that does not fit the case',
+      'Reading numbers aloud without saying what they mean',
+      'Ending without a recommendation',
+    ],
+  },
+};
+
+export const PUBLIC_QUESTIONS: PublicQuestion[] = MVP_QUESTIONS.map((q) => ({
   ...q,
   slug: q.id,
-  difficulty: idx % 3 === 0 ? 'easy' : idx % 3 === 1 ? 'medium' : 'hard',
-  competencies:
-    q.trackSlug === 'behavioral'
-      ? ['ownership', 'communication', 'conflict-resolution']
-      : q.trackSlug === 'general-hr'
-        ? ['communication', 'adaptability']
-        : ['problem-solving', 'algorithms', 'system-thinking'],
-  strongAnswerPoints: [
-    'Clear context and personal ownership ("I" vs "we")',
-    'Concrete actions taken and trade-offs considered',
-    'Measurable outcome or clear lesson learned',
-  ],
-  commonMistakes: [
-    'Speaking in hypotheticals instead of a real past example',
-    'Skipping the measurable result or personal contribution',
-  ],
+  trackName: MVP_TRACKS.find((t) => t.slug === q.trackSlug)?.name ?? q.trackSlug,
+  ...TRACK_ADVICE[q.trackSlug],
 }));
 
 export const COMPETENCY_LIST = [
@@ -55,7 +106,11 @@ export const COMPANY_GUIDES: CompanyGuide[] = [
     slug: 'stripe',
     name: 'Stripe',
     overview: 'Known for practical debugging, integration, and collaborative system design rounds.',
-    stages: ['Recruiter screen', 'Technical / debugging screen', 'Onsite loop (coding, integration, architecture, behavioral)'],
+    stages: [
+      'Recruiter screen',
+      'Technical / debugging screen',
+      'Onsite loop (coding, integration, architecture, behavioral)',
+    ],
     values: ['Users first', 'Move with urgency and focus', 'Meticulous craft'],
     sourceUrl: 'https://stripe.com/jobs/university',
     sourceLabel: 'Stripe Careers Guide',
@@ -63,8 +118,13 @@ export const COMPANY_GUIDES: CompanyGuide[] = [
   {
     slug: 'linear',
     name: 'Linear',
-    overview: 'Product-minded engineering and design interviews focused on craft, speed, and ownership.',
-    stages: ['Introductory call', 'Practical work sample / technical chat', 'Team & founder conversations'],
+    overview:
+      'Product-minded engineering and design interviews focused on craft, speed, and ownership.',
+    stages: [
+      'Introductory call',
+      'Practical work sample / technical chat',
+      'Team & founder conversations',
+    ],
     values: ['Craft & quality', 'High-agency ownership', 'Clear writing'],
     sourceUrl: null, // Intentionally unverified to follow SPEC.md source rule
     sourceLabel: null,
@@ -72,8 +132,14 @@ export const COMPANY_GUIDES: CompanyGuide[] = [
   {
     slug: 'google',
     name: 'Google',
-    overview: 'Structured interviews testing coding, system design (L5+), and Googleyness & leadership.',
-    stages: ['Recruiter screen', 'Technical phone screen', 'Onsite loop (4–5 rounds)', 'Team match'],
+    overview:
+      'Structured interviews testing coding, system design (L5+), and Googleyness & leadership.',
+    stages: [
+      'Recruiter screen',
+      'Technical phone screen',
+      'Onsite loop (4–5 rounds)',
+      'Team match',
+    ],
     values: ['Structured problem solving', 'Collaboration', 'Comfort with ambiguity'],
     sourceUrl: 'https://careers.google.com/how-we-hire/',
     sourceLabel: 'Google Careers — How We Hire',

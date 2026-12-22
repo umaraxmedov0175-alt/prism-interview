@@ -14,16 +14,17 @@ const CreateSessionSchema = z.object({
   durationMinutes: fields.durationMinutes.default(10),
   difficulty: fields.difficulty.default('realistic'),
   persona: fields.persona.default('neutral'),
+  recentQuestionIds: z.array(z.string().max(64)).max(60).default([]),
   interviewLanguage: z.literal('en').default('en'),
 });
 
 export async function POST(request: Request) {
   try {
-    const parsed = await readJson(request, CreateSessionSchema);
+    const { recentQuestionIds, ...parsed } = await readJson(request, CreateSessionSchema);
     return NextResponse.json({
       id: crypto.randomUUID(),
       ...parsed,
-      questionPlan: buildQuestionPlan(parsed),
+      questionPlan: buildQuestionPlan({ ...parsed, recentQuestionIds }),
       status: 'live',
       createdAt: new Date().toISOString(),
     });

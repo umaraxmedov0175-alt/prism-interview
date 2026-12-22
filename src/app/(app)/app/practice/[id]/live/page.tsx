@@ -16,6 +16,7 @@ import { PageSkeleton } from '@/components/states/PageSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { casesForQuestions } from '@/lib/ai/cases';
 import {
   cleanReply,
   isClosingReply,
@@ -510,6 +511,7 @@ export default function LiveInterviewPage() {
           <div className="lg:col-span-7">
             {session.trackSlug === 'software-engineering' && (
               <CodingRoom
+                initialProblemId={session.questionPlan.find((q) => q.workspaceId)?.workspaceId}
                 onSnapshot={(code, testSummary, hintsUsed) => {
                   handleSnapshot('Code Snapshot', `${testSummary} | Hints: ${hintsUsed}`, code);
                 }}
@@ -524,6 +526,7 @@ export default function LiveInterviewPage() {
             )}
             {session.trackSlug === 'consulting' && (
               <CaseRoom
+                cases={casesForQuestions(session.questionPlan)}
                 onSnapshot={(scratchpadText, revealedCount) => {
                   handleSnapshot(
                     'Case Scratchpad',

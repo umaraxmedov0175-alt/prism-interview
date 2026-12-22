@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Search } from 'lucide-react';
+import { MVP_TRACKS } from '@/lib/ai/question-bank';
 import { PUBLIC_QUESTIONS } from '@/lib/content/catalog';
 import { getSavedQuestionIds, toggleSavedQuestionId } from '@/lib/storage/local-sessions';
 import { Badge } from '@/components/ui/badge';
@@ -20,8 +21,7 @@ export default function AppQuestionsPage() {
 
   const filtered = PUBLIC_QUESTIONS.filter((q) => {
     const matchesTrack = track === 'all' || q.trackSlug === track;
-    const matchesQuery =
-      !query.trim() || q.text.toLowerCase().includes(query.toLowerCase());
+    const matchesQuery = !query.trim() || q.text.toLowerCase().includes(query.toLowerCase());
     return matchesTrack && matchesQuery;
   });
 
@@ -40,6 +40,7 @@ export default function AppQuestionsPage() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search questions"
             placeholder="Search questions..."
             className="h-10 w-full rounded-[8px] border border-border bg-bg pl-9 pr-3 text-sm text-text"
           />
@@ -51,13 +52,18 @@ export default function AppQuestionsPage() {
           className="h-10 rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
         >
           <option value="all">All tracks</option>
-          <option value="behavioral">Behavioral</option>
-          <option value="general-hr">General / HR</option>
-          <option value="software-engineering">Software Engineering</option>
+          {MVP_TRACKS.map((t) => (
+            <option key={t.slug} value={t.slug}>
+              {t.name}
+            </option>
+          ))}
         </select>
       </div>
 
       <div className="space-y-3">
+        {filtered.length === 0 && (
+          <p className="text-sm text-text-muted">No questions match your search.</p>
+        )}
         {filtered.map((q) => {
           const isSaved = savedIds.includes(q.id);
           return (
@@ -65,7 +71,7 @@ export default function AppQuestionsPage() {
               <CardContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <div className="flex gap-2">
-                    <Badge variant="neutral">{q.trackSlug}</Badge>
+                    <Badge variant="neutral">{q.trackName}</Badge>
                     <Badge variant="primary">{q.difficulty}</Badge>
                   </div>
                   <p className="text-sm font-medium text-text">{q.text}</p>
@@ -82,9 +88,7 @@ export default function AppQuestionsPage() {
                     {isSaved ? 'Saved' : 'Save'}
                   </Button>
                   <Button size="sm" variant="outline" asChild>
-                    <Link href={`/app/drills?questionId=${encodeURIComponent(q.id)}`}>
-                      Drill
-                    </Link>
+                    <Link href={`/app/drills?questionId=${encodeURIComponent(q.id)}`}>Drill</Link>
                   </Button>
                 </div>
               </CardContent>

@@ -1,5 +1,8 @@
-let storageScope: string | null = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? null : 'demo';
-export function setStorageScope(scope: string | null) { storageScope = scope; }
+let storageScope: string | null =
+  process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? null : 'demo';
+export function setStorageScope(scope: string | null) {
+  storageScope = scope;
+}
 function scopedKey(key: string) {
   if (!storageScope) throw new Error('Sign in before accessing saved data.');
   return `${key}:${storageScope}`;
@@ -7,21 +10,42 @@ function scopedKey(key: string) {
 function readArray<T>(key: string, valid: (item: unknown) => boolean): T[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(scopedKey(key)) ?? '[]');
-    return Array.isArray(value) ? value.filter(valid) as T[] : [];
-  } catch { return []; }
+    return Array.isArray(value) ? (value.filter(valid) as T[]) : [];
+  } catch {
+    return [];
+  }
 }
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 function validSession(value: unknown) {
-  return record(value) && typeof value.id === 'string' && typeof value.role === 'string'
-    && typeof value.trackSlug === 'string' && Array.isArray(value.questionPlan)
-    && value.questionPlan.every(q => record(q) && typeof q.id === 'string' && typeof q.text === 'string' && Array.isArray(q.followUps))
-    && Array.isArray(value.turns) && value.turns.every(t => record(t) && typeof t.text === 'string'
-      && (t.speaker === 'ai' || t.speaker === 'user') && typeof t.startMs === 'number' && typeof t.endMs === 'number');
+  return (
+    record(value) &&
+    typeof value.id === 'string' &&
+    typeof value.role === 'string' &&
+    typeof value.trackSlug === 'string' &&
+    Array.isArray(value.questionPlan) &&
+    value.questionPlan.every(
+      (q) =>
+        record(q) &&
+        typeof q.id === 'string' &&
+        typeof q.text === 'string' &&
+        Array.isArray(q.followUps)
+    ) &&
+    Array.isArray(value.turns) &&
+    value.turns.every(
+      (t) =>
+        record(t) &&
+        typeof t.text === 'string' &&
+        (t.speaker === 'ai' || t.speaker === 'user') &&
+        typeof t.startMs === 'number' &&
+        typeof t.endMs === 'number'
+    )
+  );
 }
 function validReport(value: unknown) {
-  if (!record(value) || typeof value.id !== 'string' || !record(value.deliveryMetrics)) return false;
+  if (!record(value) || typeof value.id !== 'string' || !record(value.deliveryMetrics))
+    return false;
   return ReportSchema.safeParse(value.report).success;
 }
 import { DEMO_MODEL_VERSION } from '@/lib/ai/demo';
@@ -144,7 +168,14 @@ const SAVED_QS_KEY = 'prism_saved_questions_v1';
 
 export function listStories(): StoredStory[] {
   if (typeof window === 'undefined') return [];
-  return readArray<StoredStory>(STORIES_KEY, v => record(v) && typeof v.id === 'string' && typeof v.title === 'string' && Array.isArray(v.competencies));
+  return readArray<StoredStory>(
+    STORIES_KEY,
+    (v) =>
+      record(v) &&
+      typeof v.id === 'string' &&
+      typeof v.title === 'string' &&
+      Array.isArray(v.competencies)
+  );
 }
 
 export function saveStory(story: StoredStory) {
@@ -165,7 +196,11 @@ export function getSavedPlan(): StoredPlan | null {
   try {
     const raw = localStorage.getItem(scopedKey(PLAN_KEY));
     const value = raw ? JSON.parse(raw) : null;
-    return record(value) && Array.isArray(value.days) && value.days.every(d => record(d) && Array.isArray(d.tasks)) ? value as unknown as StoredPlan : null;
+    return record(value) &&
+      Array.isArray(value.days) &&
+      value.days.every((d) => record(d) && Array.isArray(d.tasks))
+      ? (value as unknown as StoredPlan)
+      : null;
   } catch {
     return null;
   }
@@ -178,7 +213,7 @@ export function savePlan(plan: StoredPlan) {
 
 export function getSavedQuestionIds(): string[] {
   if (typeof window === 'undefined') return [];
-  return readArray<string>(SAVED_QS_KEY, v => typeof v === 'string');
+  return readArray<string>(SAVED_QS_KEY, (v) => typeof v === 'string');
 }
 
 export function toggleSavedQuestionId(id: string): string[] {
@@ -192,6 +227,40 @@ export function toggleSavedQuestionId(id: string): string[] {
   return next;
 }
 
+/** Newest first, without repeats. */
+export function listRecentQuestionIds(): string[] {
+  const ids = listSessions().flatMap((s) => s.questionPlan.map((q) => q.id));
+  return [...new Set(ids)].slice(0, 60);
+}
+
+export interface PracticeTarget {
+  targetRole: string;
+  level: string;
+  companies: string[];
+  interviewDate: string | null;
+}
+
+const TARGET_KEY = 'prism_target_v1';
+
+export function getLocalPracticeTarget(): PracticeTarget | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(scopedKey(TARGET_KEY)) ?? 'null');
+    return record(value) &&
+      typeof value.targetRole === 'string' &&
+      typeof value.level === 'string' &&
+      Array.isArray(value.companies)
+      ? (value as unknown as PracticeTarget)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalPracticeTarget(target: PracticeTarget) {
+  localStorage.setItem(scopedKey(TARGET_KEY), JSON.stringify(target));
+}
+
 export function exportAllUserData(): string {
   return JSON.stringify(
     {
@@ -201,6 +270,7 @@ export function exportAllUserData(): string {
       stories: listStories(),
       plan: getSavedPlan(),
       savedQuestionIds: getSavedQuestionIds(),
+      practiceTarget: getLocalPracticeTarget(),
     },
     null,
     2
@@ -214,4 +284,5 @@ export function clearAllUserData() {
   localStorage.removeItem(scopedKey(STORIES_KEY));
   localStorage.removeItem(scopedKey(PLAN_KEY));
   localStorage.removeItem(scopedKey(SAVED_QS_KEY));
+  localStorage.removeItem(scopedKey(TARGET_KEY));
 }

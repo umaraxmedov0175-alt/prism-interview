@@ -5,12 +5,11 @@ interface FallbackInput {
   role: string;
   formatSlug?: string;
   timeUp?: boolean;
-  questionPlan: Array<{ text: string }>;
+  questionPlan: Array<{ text: string; followUps?: string[] }>;
   turns: Array<{ speaker: 'ai' | 'user'; text: string }>;
 }
 
-const FOLLOW_UP =
-  'Thanks. Could you share your specific individual role there, and any measurable outcome or numbers?';
+const DEFAULT_FOLLOW_UP = 'Can you give me a more specific example, with numbers if you have them?';
 const CLOSING_QUESTION = 'Before we close, what questions do you have for me?';
 
 function lastAskedIndex(input: FallbackInput): number {
@@ -21,12 +20,16 @@ function lastAskedIndex(input: FallbackInput): number {
   );
 }
 
+function followUpFor(input: FallbackInput, asked: number): string {
+  return `Thanks. ${input.questionPlan[asked]?.followUps?.[0] ?? DEFAULT_FOLLOW_UP}`;
+}
+
 /** Rule-based interviewer, used when no AI key is configured. */
 export function buildFallbackReply(input: FallbackInput): string {
   const asked = lastAskedIndex(input);
   const reply = nextReply(input, asked);
   if (input.formatSlug !== 'panel') return reply;
-  const isFollowUp = reply === FOLLOW_UP;
+  const isFollowUp = reply === followUpFor(input, asked);
   const speaker = PANEL[Math.max(0, isFollowUp ? asked : asked + 1) % PANEL.length];
   return `${speaker.name}: ${reply}`;
 }
@@ -47,7 +50,8 @@ function nextReply(input: FallbackInput, asked: number): string {
   }
 
   const isVague = lastUser.split(/\s+/).length < 25 || !/\d+/.test(lastUser);
-  if (isVague && !lastAi.includes(FOLLOW_UP)) return FOLLOW_UP;
+  const followUp = followUpFor(input, asked);
+  if (isVague && !lastAi.includes(followUp)) return followUp;
 
   const next = input.questionPlan[asked + 1];
   if (next) return `Got it, thanks for sharing that. Moving on: ${next.text}`;
@@ -58,6 +62,7 @@ function nextReply(input: FallbackInput, asked: number): string {
 export function buildOneWayReply(input: Pick<FallbackInput, 'questionPlan' | 'turns'>): string {
   const index = input.turns.filter((t) => t.speaker === 'ai').length;
   const question = input.questionPlan[index];
-  if (!question) return 'That was the last question. Thank you for recording your answers. [END_INTERVIEW]';
+  if (!question)
+    return 'That was the last question. Thank you for recording your answers. [END_INTERVIEW]';
   return `Question ${index + 1} of ${input.questionPlan.length}: ${question.text}`;
 }

@@ -1,5 +1,3 @@
-export type CaseType = 'Profitability' | 'Market Entry' | 'Market Sizing';
-
 export interface CaseExhibitRow {
   label: string;
   value: string;
@@ -13,7 +11,8 @@ export interface CaseExhibit {
 export interface CaseStudy {
   id: string;
   title: string;
-  type: CaseType;
+  /** Kind of case, for example "Profitability". */
+  type: string;
   prompt: string;
   exhibits: CaseExhibit[];
   referenceStructure: string[];
@@ -75,8 +74,14 @@ export const CASE_LIBRARY: CaseStudy[] = [
       {
         title: 'Exhibit 1: Western Europe Commercial EV Fleet Market',
         rows: [
-          { label: 'Addressable Commercial Vans & Light Trucks', value: '1.8M vehicles (growing 24% YoY)' },
-          { label: 'Target Mid-Market Segment (25–250 vehicles)', value: '35% of total commercial EVs' },
+          {
+            label: 'Addressable Commercial Vans & Light Trucks',
+            value: '1.8M vehicles (growing 24% YoY)',
+          },
+          {
+            label: 'Target Mid-Market Segment (25–250 vehicles)',
+            value: '35% of total commercial EVs',
+          },
           { label: 'Expected SaaS Willingness to Pay', value: '$28 / vehicle / month' },
           { label: 'Projected Year-2 Realistic Market Share', value: '6% of target segment' },
         ],
@@ -93,9 +98,15 @@ export const CASE_LIBRARY: CaseStudy[] = [
       {
         title: 'Exhibit 3: Competitive & Regulatory Landscape',
         rows: [
-          { label: 'Incumbent European Telematics Share', value: '62% (mostly legacy ICE-focused tools)' },
+          {
+            label: 'Incumbent European Telematics Share',
+            value: '62% (mostly legacy ICE-focused tools)',
+          },
           { label: 'EV-Native SaaS Competitors', value: '2 regional players, <10% combined share' },
-          { label: 'EU Mandate Trigger', value: 'Zero-emission urban delivery zones in 14 major cities by next year' },
+          {
+            label: 'EU Mandate Trigger',
+            value: 'Zero-emission urban delivery zones in 14 major cities by next year',
+          },
         ],
       },
     ],
@@ -119,17 +130,29 @@ export const CASE_LIBRARY: CaseStudy[] = [
         rows: [
           { label: 'Active US Physicians (Total)', value: '1,000,000' },
           { label: 'Share in Outpatient / Ambulatory Care', value: '70%' },
-          { label: 'High-Documentation Specialties (Primary Care, IM, Psych, Derm)', value: '55% of outpatient physicians' },
-          { label: 'Independent vs. Health-System Employed', value: '30% independent / 70% health-system' },
+          {
+            label: 'High-Documentation Specialties (Primary Care, IM, Psych, Derm)',
+            value: '55% of outpatient physicians',
+          },
+          {
+            label: 'Independent vs. Health-System Employed',
+            value: '30% independent / 70% health-system',
+          },
         ],
       },
       {
         title: 'Exhibit 2: Value & Pricing Benchmarks',
         rows: [
           { label: 'Average Charting Time Saved per Physician', value: '6.0 hours / week' },
-          { label: 'Incremental Patient Visits Enabled', value: '2 visits / day (220 clinic days / year)' },
+          {
+            label: 'Incremental Patient Visits Enabled',
+            value: '2 visits / day (220 clinic days / year)',
+          },
           { label: 'Average Net Contribution per Outpatient Visit', value: '$65' },
-          { label: 'Proposed SaaS Price (per Physician / Month)', value: '$350 (Health-System) / $450 (Independent)' },
+          {
+            label: 'Proposed SaaS Price (per Physician / Month)',
+            value: '$350 (Health-System) / $450 (Independent)',
+          },
         ],
       },
     ],
@@ -142,3 +165,20 @@ export const CASE_LIBRARY: CaseStudy[] = [
     ],
   },
 ];
+
+/** Build the workspace cases for an interview. Questions without exhibits get a plain case. */
+export function casesForQuestions(
+  questions: Array<{ id: string; category: string; text: string; workspaceId?: string }>
+): CaseStudy[] {
+  return questions.map(
+    (q) =>
+      CASE_LIBRARY.find((c) => c.id === q.workspaceId) ?? {
+        id: q.id,
+        title: q.category,
+        type: q.category,
+        prompt: q.text,
+        exhibits: [],
+        referenceStructure: [],
+      }
+  );
+}

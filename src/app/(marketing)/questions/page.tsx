@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 export const metadata = {
   title: 'Interview Question Bank',
   description:
-    'Browse behavioral, HR, and software engineering interview questions with rubrics and practice drills.',
+    'Browse behavioral, HR, software engineering, system design, and case interview questions with rubrics and practice drills.',
 };
 
 export default function PublicQuestionsPage() {
@@ -26,7 +26,7 @@ export default function PublicQuestionsPage() {
             <Card className="h-full transition-colors hover:border-primary/40">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant="neutral">{q.trackSlug}</Badge>
+                  <Badge variant="neutral">{q.trackName}</Badge>
                   <Badge variant="primary">{q.difficulty}</Badge>
                 </div>
                 <CardTitle className="pt-2 text-base">{q.text}</CardTitle>

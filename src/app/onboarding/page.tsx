@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadPracticeTarget, savePracticeTarget } from '@/lib/storage/practice-target';
 import { supabaseConfigured } from '@/lib/supabase/config';
 import { safeReturnPath } from '@/lib/supabase/redirect';
 import { useRouter } from 'next/navigation';
@@ -27,16 +28,36 @@ export default function OnboardingPage() {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // People who come back here see what they chose before.
+  useEffect(() => {
+    void loadPracticeTarget().then((target) => {
+      if (!target) return;
+      setTargetRole(target.targetRole);
+      setLevel(target.level);
+      setCompanies(target.companies.join(', '));
+      setInterviewDate(target.interviewDate ?? '');
+    });
+  }, []);
+
   async function handleFinish() {
     if (saving) return;
-    setSaving(true); setError('');
+    setSaving(true);
+    setError('');
     try {
-      if (supabaseConfigured) {
-        const response = await fetch('/api/profile', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetRole,level,companies:companies.split(',').map(c=>c.trim()).filter(Boolean),interviewDate:interviewDate || null})});
-        if (!response.ok) throw new Error('Could not save your settings. Please try again.');
-      }
+      await savePracticeTarget({
+        targetRole: targetRole.trim() || 'Software Engineer',
+        level,
+        companies: companies
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean),
+        interviewDate: interviewDate || null,
+      });
       router.push(safeReturnPath(new URLSearchParams(window.location.search).get('next')));
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save settings.'); setSaving(false); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save settings.');
+      setSaving(false);
+    }
   }
 
   // Skipping must always work, even when the profile cannot be saved.
@@ -60,17 +81,26 @@ export default function OnboardingPage() {
         <CardHeader>
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span>Step {step} of 4</span>
-            <button type="button" onClick={handleSkip} disabled={saving} className="hover:text-text">
+            <button
+              type="button"
+              onClick={handleSkip}
+              disabled={saving}
+              className="hover:text-text"
+            >
               Skip to dashboard
             </button>
           </div>
           <CardTitle className="pt-2 text-xl">Set up your practice target</CardTitle>
           <CardDescription>
-            This tailors question difficulty and grading bars to your interview.
+            New mock interviews start with these answers. You can change them each time.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
           {step === 1 && (
             <div className="space-y-2">
               <label htmlFor="targetRole" className="block text-sm font-medium text-text">

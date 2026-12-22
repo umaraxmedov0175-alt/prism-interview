@@ -39,13 +39,13 @@ test.describe('Interview room', () => {
     await expect(answer).toBeEnabled();
 
     await page.getByRole('button', { name: 'Run tests' }).click();
-    await expect(answer).toHaveValue(/function twoSum/);
+    await expect(answer).toHaveValue(/\[Code Snapshot/);
     await page.getByRole('button', { name: /capture snapshot|synced/i }).click();
     expect((await answer.inputValue()).match(/\[Code Snapshot/g)).toHaveLength(1);
 
     await page.getByRole('button', { name: /start microphone/i }).click();
     await say(page, 'I would use a map');
-    await expect(answer).toHaveValue(/function twoSum[\s\S]*I would use a map/);
+    await expect(answer).toHaveValue(/\[Code Snapshot[\s\S]*I would use a map/);
     await expect(page.getByText('Mic on')).toBeVisible();
 
     await page.getByRole('button', { name: /send answer/i }).click();
@@ -92,7 +92,8 @@ test.describe('Interview room', () => {
     await page.reload();
     await page.getByRole('button', { name: /get the interviewer/i }).click();
     await expect(answer).toBeEnabled();
-    await expect(page.getByText(/specific individual role/).first()).toBeVisible();
+    await expect(page.getByText('I led the migration.').first()).toBeVisible();
+    await expect(page.getByText(/^Thanks\. /).first()).toBeVisible();
   });
 
   test('time runs out: the interviewer closes', async ({ page }) => {

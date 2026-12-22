@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { loadPracticeTarget } from '@/lib/storage/practice-target';
 import {
   getSavedPlan,
   savePlan,
@@ -54,6 +55,10 @@ export default function InterviewPlanPage() {
       setJd(existing.jobDescription);
       setDate(existing.interviewDate);
       setHours(existing.hoursPerDay);
+    } else {
+      void loadPracticeTarget().then((target) => {
+        if (target?.interviewDate) setDate((current) => current || target.interviewDate!);
+      });
     }
   }, []);
 
