@@ -1,3 +1,5 @@
+import { AiProviderError } from './errors';
+
 interface TextRequest {
   model: string;
   contents: string;
@@ -19,6 +21,8 @@ export function createGroqClient(apiKey: string) {
         ],
         temperature: input.config?.temperature ?? 0.4,
         max_completion_tokens: json ? 4096 : 1024,
+        // Reasoning tokens count towards the completion limit, so keep them short.
+        ...(input.model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
         ...(json ? { response_format: { type: 'json_object' } } : {}),
         stream,
       }),
@@ -26,9 +30,10 @@ export function createGroqClient(apiKey: string) {
     // Never return provider bodies: they may contain sensitive request details.
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(response.status === 429
-        ? 'Groq free-tier rate limit reached. Please wait before trying again.'
-        : `Groq request failed (${response.status}). Check the server API key and model configuration.`);
+      console.error(`Groq request failed (${response.status}).`);
+      throw response.status === 429
+        ? new AiProviderError('The AI rate limit was reached. Please wait a minute and try again.', 429)
+        : new AiProviderError('The AI service is unavailable right now. Please try again.', 502);
     }
     return response;
   }

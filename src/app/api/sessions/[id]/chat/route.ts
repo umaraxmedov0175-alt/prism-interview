@@ -1,47 +1,35 @@
-import { buildFallbackReply } from '@/lib/ai/fallback-interviewer';
-import { checkAiAccess } from '@/lib/ai/access';
 import { z } from 'zod';
+import { checkAiAccess } from '@/lib/ai/access';
 import { getTextClient, getTextModel } from '@/lib/ai/client';
+import { buildFallbackReply } from '@/lib/ai/fallback-interviewer';
 import { buildInterviewerSystemPrompt } from '@/lib/ai/prompts/interviewer';
+import { errorResponse, readJson } from '@/lib/api/request';
+import * as fields from '@/lib/api/schemas';
 
 const ChatRequestSchema = z.object({
-  trackSlug: z.string(),
-  level: z.string(),
-  role: z.string(),
-  companyName: z.string().optional(),
-  formatSlug: z.string().default('one-on-one-video'),
-  durationMinutes: z.number().default(10),
-  difficulty: z.enum(['warm-up', 'realistic', 'tough']).default('realistic'),
-  persona: z.enum(['friendly', 'neutral', 'skeptical']).default('neutral'),
-  interviewLanguage: z.string().default('en'),
-  questionPlan: z.array(
-    z.object({
-      id: z.string(),
-      text: z.string(),
-      followUps: z.array(z.string()).default([]),
-    })
-  ),
-  turns: z.array(
-    z.object({
-      speaker: z.enum(['ai', 'user']),
-      text: z.string(),
-    })
-  ),
+  trackSlug: fields.trackSlug,
+  level: fields.level,
+  role: fields.role,
+  companyName: fields.companyName,
+  formatSlug: fields.formatSlug.default('one-on-one-video'),
+  durationMinutes: fields.durationMinutes.default(10),
+  difficulty: fields.difficulty.default('realistic'),
+  persona: fields.persona.default('neutral'),
+  questionIds: fields.questionIds,
+  turns: fields.turnList(z.object({ speaker: z.enum(['ai', 'user']), text: fields.turnText })),
 });
 
+const TEXT_HEADERS = { 'Content-Type': 'text/plain; charset=utf-8' };
+
 export async function POST(request: Request) {
-  const denied = await checkAiAccess();
-  if (denied) return denied;
   try {
-    const body = await request.json();
-    const parsed = ChatRequestSchema.parse(body);
+    const { questionIds: questionPlan, ...parsed } = await readJson(request, ChatRequestSchema);
+    const denied = await checkAiAccess('chat');
+    if (denied) return denied;
     const ai = getTextClient();
 
     if (!ai) {
-      const reply = buildFallbackReply(parsed);
-      return new Response(reply, {
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      });
+      return new Response(buildFallbackReply({ ...parsed, questionPlan }), { headers: TEXT_HEADERS });
     }
 
     const systemInstruction = buildInterviewerSystemPrompt({
@@ -54,23 +42,22 @@ export async function POST(request: Request) {
       durationMinutes: parsed.durationMinutes,
       difficulty: parsed.difficulty,
       persona: parsed.persona,
-      questionPlan: parsed.questionPlan,
+      questionPlan,
       maxAnswerSeconds: 150,
-      interviewLanguage: parsed.interviewLanguage,
+      interviewLanguage: 'en',
     });
 
     const historyText =
       parsed.turns.length === 0
         ? 'Start the interview with a brief greeting and ask the first question from the plan.'
-        : parsed.turns.map((t) => `${t.speaker === 'ai' ? 'Interviewer' : 'Candidate'}: ${t.text}`).join('\n');
+        : parsed.turns
+            .map((t) => `${t.speaker === 'ai' ? 'Interviewer' : 'Candidate'}: ${t.text}`)
+            .join('\n');
 
     const stream = await ai.models.generateContentStream({
       model: getTextModel(),
       contents: historyText,
-      config: {
-        systemInstruction,
-        temperature: 0.4,
-      },
+      config: { systemInstruction, temperature: 0.4 },
     });
 
     const encoder = new TextEncoder();
@@ -88,13 +75,8 @@ export async function POST(request: Request) {
       },
     });
 
-    return new Response(readable, {
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-    });
+    return new Response(readable, { headers: TEXT_HEADERS });
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'Chat error' }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } }
-    );
+    return errorResponse(err, 'The interviewer could not reply. Please try again.');
   }
 }

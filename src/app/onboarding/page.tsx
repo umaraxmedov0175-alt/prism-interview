@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { supabaseConfigured } from '@/lib/supabase/config';
 import { safeReturnPath } from '@/lib/supabase/redirect';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export default function OnboardingPage() {
     if (saving) return;
     setSaving(true); setError('');
     try {
-      if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      if (supabaseConfigured) {
         const response = await fetch('/api/profile', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetRole,level,companies:companies.split(',').map(c=>c.trim()).filter(Boolean),interviewDate:interviewDate || null})});
         if (!response.ok) throw new Error('Could not save your settings. Please try again.');
       }
@@ -38,13 +39,28 @@ export default function OnboardingPage() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save settings.'); setSaving(false); }
   }
 
+  // Skipping must always work, even when the profile cannot be saved.
+  async function handleSkip() {
+    if (saving) return;
+    setSaving(true);
+    if (supabaseConfigured) {
+      await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ skip: true }),
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null);
+    }
+    router.push(safeReturnPath(new URLSearchParams(window.location.search).get('next')));
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>Step {step} of 5</span>
-            <button type="button" onClick={handleFinish} disabled={saving} className="hover:text-text">
+            <span>Step {step} of 4</span>
+            <button type="button" onClick={handleSkip} disabled={saving} className="hover:text-text">
               Skip to dashboard
             </button>
           </div>
@@ -122,15 +138,6 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {step === 5 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-text">Resume upload (optional)</p>
-              <p className="text-xs text-text-muted">
-                You can upload a PDF or DOCX resume anytime in Settings to extract experience items.
-              </p>
-            </div>
-          )}
-
           <div className="flex items-center justify-between pt-2">
             <Button
               type="button"
@@ -140,7 +147,7 @@ export default function OnboardingPage() {
             >
               Back
             </Button>
-            {step < 5 ? (
+            {step < 4 ? (
               <Button type="button" onClick={() => setStep((s) => s + 1)}>
                 Continue
               </Button>

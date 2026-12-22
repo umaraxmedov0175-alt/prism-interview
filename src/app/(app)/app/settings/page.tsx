@@ -32,7 +32,7 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-semibold text-text">Settings</h1>
         <p className="text-sm text-text-muted">
-          Manage your appearance, plan status (100% Free), and privacy controls.
+          Manage your appearance and the practice data stored in this browser.
         </p>
       </div>
 
@@ -51,7 +51,8 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle className="text-base">Privacy & Data Control</CardTitle>
           <CardDescription>
-            Export your sessions, reports, and stories as JSON, or delete all stored data.
+            Export your sessions, reports, and stories as JSON, or delete them from this browser. This
+            does not delete your account.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

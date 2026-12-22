@@ -34,13 +34,14 @@ export async function GET(request: Request) {
     } = await supabase.auth.getUser();
 
     if (user) {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('onboarding_done')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
-      if (!profile || !profile.onboarding_done) {
+      // If profiles cannot be read, onboarding could not be saved either, so let people in.
+      if (!profileError && !profile?.onboarding_done) {
         const onboarding = new URL('/onboarding', origin);
         onboarding.searchParams.set('next', next);
         return NextResponse.redirect(onboarding);

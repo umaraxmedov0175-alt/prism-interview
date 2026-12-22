@@ -43,7 +43,6 @@ function DrillsContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           questionId: selectedQuestion.id,
-          questionText: selectedQuestion.text,
           attemptText: attemptText.trim(),
         }),
       });

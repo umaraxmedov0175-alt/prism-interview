@@ -19,6 +19,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -192,6 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link href="/app/practice/new">New mock</Link>
             </Button>
             <ThemeToggle />
+            <SignOutButton />
           </div>
         </header>
 

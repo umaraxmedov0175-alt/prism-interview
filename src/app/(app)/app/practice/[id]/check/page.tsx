@@ -113,7 +113,7 @@ export default function DeviceCheckPage() {
             </Badge>
           </div>
           <CardDescription>
-            Eye-contact tracking (when camera is on) runs 100% on-device in your browser.
+            The camera is only a preview for you. Video is never recorded, uploaded, or scored.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

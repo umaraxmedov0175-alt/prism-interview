@@ -64,7 +64,7 @@ const FAQS = [
   },
   {
     q: 'How are delivery metrics computed?',
-    a: 'Words per minute, filler words, hedging phrases, pauses, and I/we balance are computed deterministically in code from your transcript—never guessed by an LLM, and we never score accent.',
+    a: 'Words per minute, filler words, hedging phrases, and I/we balance are computed deterministically in code from your transcript—never guessed by an LLM, and we never score accent.',
   },
 ];
 

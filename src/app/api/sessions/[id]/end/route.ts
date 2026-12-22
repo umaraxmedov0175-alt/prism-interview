@@ -1,51 +1,33 @@
-import { checkAiAccess } from '@/lib/ai/access';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { checkAiAccess } from '@/lib/ai/access';
 import { gradeSession } from '@/lib/ai/grader';
+import { errorResponse, readJson } from '@/lib/api/request';
+import * as fields from '@/lib/api/schemas';
 
 const EndSessionSchema = z.object({
-  trackSlug: z.string(),
-  level: z.string().default('mid'),
-  jobDescription: z.string().optional(),
-  questionPlan: z.array(
-    z.object({
-      id: z.string(),
-      trackSlug: z.string().default('behavioral'),
-      category: z.string().default('General'),
-      text: z.string(),
-      whyAsked: z.string().default(''),
-      followUps: z.array(z.string()).default([]),
-    })
-  ),
-  turns: z.array(
+  trackSlug: fields.trackSlug,
+  level: fields.level.default('mid'),
+  jobDescription: fields.jobDescription,
+  questionIds: fields.questionIds,
+  turns: fields.turnList(
     z.object({
       speaker: z.enum(['ai', 'user']),
-      text: z.string(),
+      text: fields.turnText,
       startMs: z.number(),
       endMs: z.number(),
     })
   ),
 });
 
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const denied = await checkAiAccess();
-  if (denied) return denied;
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const body = await request.json();
-    const parsed = EndSessionSchema.parse(body);
+    const { questionIds: questionPlan, ...parsed } = await readJson(request, EndSessionSchema);
+    const denied = await checkAiAccess('report');
+    if (denied) return denied;
 
-    const result = await gradeSession({
-      trackSlug: parsed.trackSlug,
-      level: parsed.level,
-      jobDescription: parsed.jobDescription,
-      questionPlan: parsed.questionPlan,
-      turns: parsed.turns,
-    });
-
+    const result = await gradeSession({ ...parsed, questionPlan });
     return NextResponse.json({
       id: crypto.randomUUID(),
       sessionId: id,
@@ -54,9 +36,6 @@ export async function POST(
       ...result,
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to grade session' },
-      { status: 500 }
-    );
+    return errorResponse(err, 'Could not grade this interview. Please try again.');
   }
 }

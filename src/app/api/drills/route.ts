@@ -1,23 +1,27 @@
-import { checkAiAccess } from '@/lib/ai/access';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { checkAiAccess } from '@/lib/ai/access';
 import { getTextClient, getTextModel } from '@/lib/ai/client';
+import { AiProviderError } from '@/lib/ai/errors';
+import { parseModelJson } from '@/lib/ai/parse-json';
 import { buildDrillPrompt } from '@/lib/ai/prompts/drill';
-import { DrillFeedbackSchema } from '@/lib/ai/schemas/report';
+import { MVP_QUESTIONS } from '@/lib/ai/question-bank';
+import { AiDrillSchema } from '@/lib/ai/schemas/ai-report';
+import { errorResponse, readJson, RequestError } from '@/lib/api/request';
 
 const DrillRequestSchema = z.object({
-  questionId: z.string().min(1),
-  questionText: z.string().min(1),
-  previousFeedback: z.string().optional(),
-  attemptText: z.string().min(5),
+  questionId: z.string().min(1).max(64),
+  previousFeedback: z.string().max(2000).optional(),
+  attemptText: z.string().trim().min(5).max(12_000),
 });
 
 export async function POST(request: Request) {
-  const denied = await checkAiAccess();
-  if (denied) return denied;
   try {
-    const body = await request.json();
-    const parsed = DrillRequestSchema.parse(body);
+    const parsed = await readJson(request, DrillRequestSchema);
+    const question = MVP_QUESTIONS.find((q) => q.id === parsed.questionId);
+    if (!question) throw new RequestError('This question no longer exists.', 404);
+    const denied = await checkAiAccess('drill');
+    if (denied) return denied;
     const ai = getTextClient();
 
     if (!ai) {
@@ -50,20 +54,23 @@ export async function POST(request: Request) {
 
     const response = await ai.models.generateContent({
       model: getTextModel(),
-      contents: buildDrillPrompt(parsed),
+      contents: buildDrillPrompt({ ...parsed, questionText: question.text }),
       config: { responseMimeType: 'application/json', temperature: 0.2 },
     });
 
-    const feedback = DrillFeedbackSchema.parse(JSON.parse(response.text ?? '{}'));
+    let feedback;
+    try {
+      feedback = AiDrillSchema.parse(parseModelJson(response.text));
+    } catch (err) {
+      console.error('Drill reply rejected', err);
+      throw new AiProviderError('The AI reply could not be read. Please try again.', 502);
+    }
     return NextResponse.json({
       id: crypto.randomUUID(),
       questionId: parsed.questionId,
       feedback,
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Drill grading failed' },
-      { status: 400 }
-    );
+    return errorResponse(err, 'Could not grade this drill. Please try again.');
   }
 }

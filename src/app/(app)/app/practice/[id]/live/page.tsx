@@ -187,14 +187,14 @@ export default function LiveInterviewPage() {
           durationMinutes: activeSession.durationMinutes,
           difficulty: activeSession.difficulty,
           persona: activeSession.persona,
-          interviewLanguage: activeSession.interviewLanguage,
-          questionPlan: activeSession.questionPlan,
+          questionIds: activeSession.questionPlan.map((q) => q.id),
           turns: currentTurns.map((t) => ({ speaker: t.speaker, text: t.text })),
         }),
       });
 
       if (!res.ok || !res.body) {
-        throw new Error('Could not reach interviewer');
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || 'Could not reach the interviewer.');
       }
 
       const reader = res.body.getReader();
@@ -297,7 +297,7 @@ export default function LiveInterviewPage() {
           trackSlug: session.trackSlug,
           level: session.level,
           jobDescription: session.jobDescription,
-          questionPlan: session.questionPlan,
+          questionIds: session.questionPlan.map((q) => q.id),
           turns,
         }),
       });
