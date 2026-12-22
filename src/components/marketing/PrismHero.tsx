@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { readAnswer } from '@/lib/marketing/answer-signals';
-import { BACKDROP_REACH, createPrismRenderer } from '@/lib/marketing/prism-gl';
+import { BACKDROP_REACH, createPrismRenderer, rotation } from '@/lib/marketing/prism-gl';
+import { castLight, silhouette, type Beam, type Point } from '@/lib/marketing/prism-optics';
 
 const HEADLINE = [
   ['Practice', 'before'],
@@ -43,12 +44,13 @@ interface Scene {
   prism: { x: number; y: number; size: number };
   zone: { top: number; height: number };
   /** Where the answer leaves its box. */
-  source: { x: number; y: number };
+  source: Point;
+  /** Where on the page it meets the glass. */
+  target: Point;
   words: Array<{ text: string; x: number; baseline: number; width: number }>;
   font: string;
 }
 
-type Point = [number, number];
 const TURN = Math.PI * 2;
 
 interface Angles {
@@ -58,80 +60,75 @@ interface Angles {
 }
 
 /** How the prism stands when nobody touches it. */
-const REST: Angles = { x: 0.3, y: -0.52, z: 0.06 };
+const REST: Angles = { x: 0.2, y: -0.4, z: -0.02 };
+/** The beam aims at the left face, in units of half the canvas from its centre. */
+const AIM: Point = [-0.25, 0.14];
+/** At this slope light goes in through one side and leaves through the other. */
+const BEAM_SLOPE = Math.tan((36 * Math.PI) / 180);
 
-/** Where the light leaves the glass, and where it lands on the right edge of the page. */
-interface Fan {
-  startX: number;
-  startY: number;
-  middle: number;
-  height: number;
+/** Screens show brightness on a curve, so a faint reflection still reads as light. */
+const glow = (light: number) => Math.min(1, light ** (1 / 2.2) * 1.05);
+
+/** From prism space, where y points up, to the page. */
+function toPage({ prism }: Scene, [x, y]: Point): Point {
+  return [prism.x + (x * prism.size) / 2, prism.y - (y * prism.size) / 2];
+}
+const toPath = (scene: Scene, outline: Point[]) =>
+  outline.map((p) => toPage(scene, p).map((n) => n.toFixed(1))).join(' ');
+
+/** Keeps one polygon per beam in an SVG group. */
+function showBeams(group: SVGGElement, scene: Scene, beams: Beam[], colors: string[]) {
+  while (group.childElementCount > beams.length) group.lastElementChild!.remove();
+  while (group.childElementCount < beams.length) {
+    group.append(document.createElementNS('http://www.w3.org/2000/svg', 'polygon'));
+  }
+  beams.forEach((beam, i) => {
+    const el = group.children[i] as SVGPolygonElement;
+    el.setAttribute('points', toPath(scene, beam.outline));
+    el.setAttribute('fill', colors[beam.colour]);
+    el.setAttribute('fill-opacity', glow(beam.light).toFixed(3));
+    // Overlapping colours add up towards white, as light does.
+    el.style.mixBlendMode = 'screen';
+  });
 }
 
-/** Tipping the prism bends the light up or down. Turning it opens or closes the fan. */
-function castFan(scene: Scene, angles: Angles): Fan {
-  const { prism, zone } = scene;
-  const tip = Math.sin(angles.x - REST.x);
-  const turn = Math.sin(angles.y - REST.y);
-  const roll = Math.sin(angles.z - REST.z);
-  const spread = 0.86 + 0.32 * turn;
-  // The fan may pass the edges of its area a little, never far enough to cover the headline.
-  const room = 0.5 - spread / 2 + 0.14;
-  const bend = room * Math.tanh((1.2 * tip + 0.3 * turn - 0.9 * roll) / room);
-  return {
-    startX: prism.x + prism.size * 0.04,
-    startY: prism.y + prism.size * 0.22 * bend,
-    middle: zone.top + zone.height * (0.5 + bend),
-    height: zone.height * spread,
-  };
-}
-
-function rayEnd(fan: Fan, index: number): number {
-  return fan.middle + (fan.height / 5) * (index - 2);
-}
-
-function rayPolygon(scene: Scene, fan: Fan, index: number, value: number): Point[] {
-  const thin = scene.prism.size * 0.022;
-  const startY = fan.startY + (index - 2) * thin;
-  const endY = rayEnd(fan, index);
-  const half = ((fan.height / 5) * (0.05 + 0.95 * value)) / 2;
-  return [
-    [fan.startX, startY - thin / 2],
-    [scene.width, endY - half],
-    [scene.width, endY + half],
-    [fan.startX, startY + thin / 2],
-  ];
-}
+/** Even a colour with nothing in it stays visible as a thin line. */
+const bandWidth = (value: number) => 0.05 + 0.95 * value;
 
 const LABEL_GAP = 34;
 
-/** Labels ride on their rays, but stay readable: never on top of each other or outside. */
-function labelOffsets(scene: Scene, fan: Fan): number[] {
+/** Labels ride on their colour, but stay readable: never on top of each other or outside. */
+function labelTops(scene: Scene, beams: Beam[]): number[] {
   const { zone, width } = scene;
-  const along = (width - 90 - fan.startX) / (width - fan.startX);
   const lowest = zone.height - LABEL_GAP / 2;
   const tops: number[] = [];
   for (let i = 0; i < 5; i++) {
-    const wanted = fan.startY + (rayEnd(fan, i) - fan.startY) * along - zone.top;
+    let wanted = (zone.height / 5) * (i + 0.5);
+    let brightest = 0;
+    for (const { colour, light, layer, from, direction } of beams) {
+      if (colour !== i || layer === 'inside' || light < brightest || direction[0] <= 0) continue;
+      const [x, y] = toPage(scene, from);
+      brightest = light;
+      wanted = y - (direction[1] / direction[0]) * (width - 90 - x) - zone.top;
+    }
     const above = i === 0 ? LABEL_GAP / 2 : tops[i - 1] + LABEL_GAP;
     tops.push(Math.min(lowest - (4 - i) * LABEL_GAP, Math.max(above, wanted)));
   }
-  return tops.map((y, i) => y - (zone.height / 5) * (i + 0.5));
+  return tops;
 }
 
 /** One bar per word, as tall as the word is long: the shape of the answer on its way in. */
 function answerBars(scene: Scene, answer: string): Point[][] {
-  const { source, prism } = scene;
-  const target: Point = [prism.x - prism.size * 0.1, prism.y];
-  const length = Math.hypot(target[0] - source.x, target[1] - source.y);
-  const [ux, uy] = [(target[0] - source.x) / length, (target[1] - source.y) / length];
+  const { source, target } = scene;
+  const length = Math.hypot(target[0] - source[0], target[1] - source[1]);
+  const [ux, uy] = [(target[0] - source[0]) / length, (target[1] - source[1]) / length];
   const words = answer.split(/\s+/).filter(Boolean);
   const count = Math.max(8, Math.floor(length / 7));
   return Array.from({ length: count }, (_, i) => {
     const word = words[Math.floor((i / count) * words.length)] ?? '';
     const taper = Math.min(1, (count - i) / (count * 0.3));
     const half = Math.max(1, Math.min(22, word.length * (i % 2 ? 1.1 : 2.1)) * taper);
-    const [x, y] = [source.x + ux * i * 7, source.y + uy * i * 7];
+    const [x, y] = [source[0] + ux * i * 7, source[1] + uy * i * 7];
     return [
       [x + uy * half, y - ux * half],
       [x - uy * half, y + ux * half],
@@ -153,7 +150,10 @@ export function PrismHero() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const raysRef = useRef<SVGGElement>(null);
   const barsRef = useRef<SVGPathElement>(null);
-  const glassRef = useRef<SVGGElement>(null);
+  const glassRef = useRef<SVGPolygonElement>(null);
+  const insideRef = useRef<SVGGElement>(null);
+  const frontRef = useRef<SVGGElement>(null);
+  const clipRef = useRef<SVGPolygonElement>(null);
   const gripRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDListElement>(null);
 
@@ -173,13 +173,18 @@ export function PrismHero() {
     const glass = glassRef.current;
     const grip = gripRef.current;
     const labels = labelsRef.current;
+    const inside = insideRef.current;
+    const front = frontRef.current;
+    const clip = clipRef.current;
     if (!hero || !headline || !zone || !box || !canvas || !rays || !bars || !glass) return;
-    if (!grip || !labels) return;
+    if (!grip || !labels || !inside || !front || !clip) return;
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const renderer = createPrismRenderer(canvas);
     const backdrop = document.createElement('canvas');
+    const lightLayer = document.createElement('canvas');
     const values = [0, 0, 0, 0, 0];
+    let tops: number[] | null = null;
     const pointer = { x: 0, y: 0 };
     const lean = { x: 0, y: 0 };
     // What a person adds by grabbing the prism, on top of its own slow movement.
@@ -189,6 +194,7 @@ export function PrismHero() {
     let scene: Scene | null = null;
     let colors = { bg: '', text: '', rays: [] as string[], dark: false };
     let frame = 0;
+    let last = 0;
     let visible = true;
     let stale = true;
 
@@ -220,21 +226,29 @@ export function PrismHero() {
       const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } =
         probe.measureText('Practice');
 
+      const prism = {
+        x: zoneBox.left - origin.left + size * (wide ? 0.42 : 0.36),
+        y: zoneBox.top - origin.top + zoneBox.height * (wide ? 0.32 : 0.4),
+        size,
+      };
+      const target: Point = [prism.x + (AIM[0] * size) / 2, prism.y - (AIM[1] * size) / 2];
+      // The answer leaves the side of its box, or the edge of the page on a phone.
+      const startX = wide ? answerBox.right - origin.left : 0;
+      const startY = target[1] + (target[0] - startX) * BEAM_SLOPE;
+      const boxTop = answerBox.top - origin.top;
+
       scene = {
         width: origin.width,
         height: origin.height,
-        prism: {
-          x: zoneBox.left - origin.left + size * (wide ? 0.42 : 0.36),
-          y: zoneBox.top - origin.top + zoneBox.height * (wide ? 0.32 : 0.4),
-          size,
-        },
+        prism,
         zone: { top: zoneBox.top - origin.top, height: zoneBox.height },
-        source: wide
-          ? {
-              x: answerBox.right - origin.left,
-              y: answerBox.top - origin.top + answerBox.height / 2,
-            }
-          : { x: answerBox.left - origin.left + 24, y: answerBox.top - origin.top },
+        target,
+        source: [
+          startX,
+          wide
+            ? Math.min(boxTop + answerBox.height, Math.max(boxTop, startY))
+            : Math.min(boxTop - 24, startY),
+        ],
         // The masks hold still while the words inside them animate, so measure the masks.
         words: Array.from(headline!.querySelectorAll<HTMLElement>('.rise-mask')).map((el) => {
           const r = el.getBoundingClientRect();
@@ -258,38 +272,45 @@ export function PrismHero() {
       grip!.style.left = `${scene.prism.x - gripSize / 2}px`;
       grip!.style.top = `${scene.prism.y - gripSize / 2}px`;
       renderer?.resize(Math.round(size * Math.min(window.devicePixelRatio || 1, 1.5)));
-      glass!.setAttribute(
-        'transform',
-        `translate(${scene.prism.x} ${scene.prism.y}) scale(${size / 2})`
-      );
       stale = true;
     }
 
     /** Paints what lies behind the glass, at the same place as on the page. */
-    function paintBackdrop(fan: Fan) {
+    function paintBackdrop(beams: Beam[]) {
       if (!renderer || !scene) return;
       const span = scene.prism.size * BACKDROP_REACH;
-      const pixels = Math.min(800, Math.round(span * 1.25));
+      const pixels = Math.min(640, Math.round(span * 1.25));
       if (backdrop.width !== pixels) backdrop.width = backdrop.height = pixels;
       const ctx = backdrop.getContext('2d')!;
       const scale = pixels / span;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, pixels, pixels);
-      ctx.setTransform(
+
+      // The light is mixed on its own layer first, so colours add to each other and not to the page.
+      if (lightLayer.width !== pixels) lightLayer.width = lightLayer.height = pixels;
+      const lit = lightLayer.getContext('2d')!;
+      lit.setTransform(1, 0, 0, 1, 0, 0);
+      lit.clearRect(0, 0, pixels, pixels);
+      lit.globalCompositeOperation = 'screen';
+      const place = [
         scale,
         0,
         0,
         scale,
         -(scene.prism.x - span / 2) * scale,
-        -(scene.prism.y - span / 2) * scale
-      );
-      values.forEach((value, i) => {
-        ctx.fillStyle = colors.rays[i];
-        ctx.beginPath();
-        rayPolygon(scene!, fan, i, value).forEach(([x, y]) => ctx.lineTo(x, y));
-        ctx.fill();
-      });
+        -(scene.prism.y - span / 2) * scale,
+      ] as const;
+      lit.setTransform(...place);
+      for (const beam of beams) {
+        lit.globalAlpha = glow(beam.light);
+        lit.fillStyle = colors.rays[beam.colour];
+        lit.beginPath();
+        beam.outline.forEach((p) => lit.lineTo(...toPage(scene!, p)));
+        lit.fill();
+      }
+      ctx.drawImage(lightLayer, 0, 0);
+      ctx.setTransform(...place);
       ctx.strokeStyle = colors.text;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -314,6 +335,9 @@ export function PrismHero() {
       frame = 0;
       if (!scene) return;
       const calm = still.matches;
+      // Slow and fast screens must see the same movement: 1 is one step at 60 frames a second.
+      const step = Math.min(4, (now - last) / 16.7);
+      last = now;
 
       if (latest.current.changed) {
         latest.current.changed = false;
@@ -340,14 +364,14 @@ export function PrismHero() {
       }
 
       if (!held) {
-        spin.x += spin.vx;
-        spin.y += spin.vy;
-        spin.vx *= calm ? 0 : 0.95;
-        spin.vy *= calm ? 0 : 0.95;
+        spin.x += spin.vx * step;
+        spin.y += spin.vy * step;
+        spin.vx *= calm ? 0 : 0.95 ** step;
+        spin.vy *= calm ? 0 : 0.95 ** step;
         // Once it slows down, it settles back the short way round.
         if (!calm && Math.abs(spin.vx) + Math.abs(spin.vy) < 0.01) {
-          spin.x += (Math.round(spin.x / TURN) * TURN - spin.x) * 0.03;
-          spin.y += (Math.round(spin.y / TURN) * TURN - spin.y) * 0.03;
+          spin.x += (Math.round(spin.x / TURN) * TURN - spin.x) * 0.03 * step;
+          spin.y += (Math.round(spin.y / TURN) * TURN - spin.y) * 0.03 * step;
         }
       }
       const t = calm ? 0 : now / 1000;
@@ -355,24 +379,49 @@ export function PrismHero() {
       lean.y += (pointer.y - lean.y) * 0.08;
       const scrolled = calm ? 0 : window.scrollY / window.innerHeight;
       const angles: Angles = {
-        x: REST.x + Math.sin(t * 0.6) * 0.06 + lean.y * 0.32 + spin.x,
-        y: REST.y + Math.sin(t * 0.43) * 0.14 + lean.x * 0.65 + scrolled * 0.8 + spin.y,
+        x: REST.x + Math.sin(t * 0.6) * 0.06 + lean.y * 0.16 + spin.x,
+        y: REST.y + Math.sin(t * 0.43) * 0.1 + lean.x * 0.22 + scrolled * 0.8 + spin.y,
         z: REST.z + Math.sin(t * 0.31) * 0.05 - scrolled * 0.4,
       };
 
-      // The light always follows the glass.
-      const fan = castFan(scene, angles);
-      Array.from(rays!.children).forEach((el, i) =>
-        el.setAttribute('points', rayPolygon(scene!, fan, i, values[i]).join(' '))
+      const turned = rotation(angles.x, angles.y, angles.z);
+      const [dx, dy] = [scene.target[0] - scene.source[0], scene.source[1] - scene.target[1]];
+      const length = Math.hypot(dx, dy);
+      const beams = castLight(turned, AIM, [dx / length, dy / length], values.map(bandWidth));
+      const outline = toPath(scene, silhouette(turned));
+      showBeams(
+        rays!,
+        scene,
+        beams.filter((b) => b.layer !== 'inside'),
+        colors.rays
       );
-      const offsets = labelOffsets(scene, fan);
+      showBeams(
+        inside!,
+        scene,
+        beams.filter((b) => b.layer === 'inside'),
+        colors.rays
+      );
+      showBeams(
+        front!,
+        scene,
+        beams.filter((b) => b.layer === 'front'),
+        colors.rays
+      );
+      clip!.setAttribute('points', outline);
+
+      const goals = labelTops(scene, beams);
+      const from = tops;
+      tops = goals.map((goal, i) => (calm || !from ? goal : from[i] + (goal - from[i]) * 0.2));
       Array.from(labels!.children).forEach((el, i) => {
-        (el as HTMLElement).style.transform = `translateY(${offsets[i].toFixed(1)}px)`;
+        const slot = (scene!.zone.height / 5) * (i + 0.5);
+        (el as HTMLElement).style.transform = `translateY(${(tops![i] - slot).toFixed(1)}px)`;
       });
       if (renderer) {
-        paintBackdrop(fan);
-        renderer.draw(angles, colors.dark);
+        paintBackdrop(beams);
+        renderer.draw(turned, colors.dark);
         glass!.style.display = 'none';
+      } else {
+        glass!.setAttribute('points', outline);
       }
       if (visible && (!calm || moving)) request();
     }
@@ -455,16 +504,10 @@ export function PrismHero() {
       className="relative flex min-h-[calc(100svh-64px)] flex-col overflow-hidden px-4 pt-5 sm:px-8 lg:pt-3"
     >
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
-        <g ref={raysRef}>
-          {signals.map((signal) => (
-            <polygon key={signal.id} fill={signal.color} />
-          ))}
-        </g>
+        <g ref={raysRef} className="isolate" />
         <path ref={barsRef} stroke="var(--text)" strokeWidth="2" fill="none" />
-        {/* Shown until the glass is ready, and for good where WebGL is missing. */}
-        <g ref={glassRef} fill="var(--surface)" stroke="var(--text)" strokeWidth="0.012">
-          <path d="M0 -.62 L.56 .34 L-.56 .34 Z" />
-        </g>
+        {/* Only where WebGL is missing. */}
+        <polygon ref={glassRef} fill="var(--surface)" stroke="var(--text)" strokeWidth="2" />
       </svg>
 
       <h1
@@ -562,6 +605,16 @@ export function PrismHero() {
       </div>
 
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute hidden" />
+      {/* Light inside the glass, and light that leaves through a face turned to the viewer. */}
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+        <clipPath id="prism-outline">
+          <polygon ref={clipRef} />
+        </clipPath>
+        <g clipPath="url(#prism-outline)">
+          <g ref={insideRef} className="isolate" opacity="0.55" />
+          <g ref={frontRef} className="isolate" />
+        </g>
+      </svg>
       {/* Grab and turn the prism. A finger moving up or down still scrolls the page. */}
       <div
         ref={gripRef}

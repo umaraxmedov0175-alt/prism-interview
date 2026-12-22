@@ -1,3 +1,5 @@
+import { FACE, HALF_LENGTH } from './prism-optics';
+
 /**
  * Draws a glass prism in WebGL. Every pixel follows a ray through the solid and out of the back,
  * once per wavelength, then reads the picture of the page behind it. Outside the glass the canvas
@@ -14,8 +16,8 @@ uniform sampler2D uBack;
 uniform float uReach;
 uniform float uDark;
 
-const float FACE = .335;
-const float HALF_LENGTH = .34;
+const float FACE = ${FACE};
+const float HALF_LENGTH = ${HALF_LENGTH};
 const int WAVES = 7;
 
 vec3 plane(int i) {
@@ -122,14 +124,15 @@ void main() {
 export interface PrismRenderer {
   resize(pixels: number): void;
   setBackdrop(source: HTMLCanvasElement): void;
-  draw(angles: { x: number; y: number; z: number }, dark: boolean): void;
+  draw(turned: Float32Array, dark: boolean): void;
   dispose(): void;
 }
 
 /** How much more of the page than the canvas itself the backdrop picture must cover. */
 export const BACKDROP_REACH = 1.6;
 
-function rotation(x: number, y: number, z: number): Float32Array {
+/** How the solid is turned, for the shader and for the light tracer. */
+export function rotation(x: number, y: number, z: number): Float32Array {
   const [sx, cx, sy, cy, sz, cz] = [x, y, z].flatMap((a) => [Math.sin(a), Math.cos(a)]);
   // Column order, z then x then y.
   return new Float32Array([
@@ -192,8 +195,8 @@ export function createPrismRenderer(canvas: HTMLCanvasElement): PrismRenderer | 
     setBackdrop(source) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     },
-    draw(angles, dark) {
-      gl.uniformMatrix3fv(rot, false, rotation(angles.x, angles.y, angles.z));
+    draw(turned, dark) {
+      gl.uniformMatrix3fv(rot, false, turned);
       gl.uniform1f(isDark, dark ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
