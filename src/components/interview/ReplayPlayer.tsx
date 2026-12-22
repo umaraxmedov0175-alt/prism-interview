@@ -45,7 +45,7 @@ export function ReplayPlayer({ turns, audioUrl }: ReplayPlayerProps) {
   return (
     <div className="space-y-3">
       {audioUrl && (
-        <div className="flex items-center gap-3 rounded-[8px] border border-border bg-bg p-3">
+        <div className="flex items-center gap-3 border border-border bg-bg p-3">
           <Button type="button" size="sm" variant="outline" onClick={togglePlay}>
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {playing ? 'Pause' : 'Play recording'}
@@ -71,11 +71,11 @@ export function ReplayPlayer({ turns, audioUrl }: ReplayPlayerProps) {
               type="button"
               onClick={() => handleJump(idx, turn.startMs)}
               className={`block w-full text-left transition-opacity ${
-                activeIdx === idx ? 'ring-2 ring-primary rounded-[8px]' : 'hover:opacity-90'
+                activeIdx === idx ? 'ring-2 ring-primary ' : 'hover:opacity-90'
               }`}
             >
               <div className="mb-1 flex items-center justify-between px-1">
-                <span className="font-mono text-[11px] text-text-muted">
+                <span className="figure text-[11px] text-text-muted">
                   {mm}:{ss}
                 </span>
                 {audioUrl && <span className="text-[11px] text-primary">Jump to timestamp</span>}

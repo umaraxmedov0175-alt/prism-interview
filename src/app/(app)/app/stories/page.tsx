@@ -67,7 +67,9 @@ export default function StoriesPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Story Bank (STAR Builder)</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">
+          Story Bank (STAR Builder)
+        </h1>
         <p className="text-sm text-text-muted">
           Store your real experiences once and map them to competencies. Never invent stories.
         </p>
@@ -90,13 +92,13 @@ export default function StoriesPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 required
                 placeholder="Story title (e.g. Checkout DB latency fix)"
-                className="h-10 rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                className="h-10 border border-border bg-bg px-3 text-sm text-text"
               />
               <input
                 value={metrics}
                 onChange={(e) => setMetrics(e.target.value)}
                 placeholder="Key metrics (e.g. p95 420ms -> 115ms)"
-                className="h-10 rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                className="h-10 border border-border bg-bg px-3 text-sm text-text"
               />
             </div>
 
@@ -106,28 +108,28 @@ export default function StoriesPage() {
                 value={situation}
                 onChange={(e) => setSituation(e.target.value)}
                 placeholder="Situation: context & stakes"
-                className="rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+                className="border border-border bg-bg p-3 text-sm text-text"
               />
               <textarea
                 rows={2}
                 value={task}
                 onChange={(e) => setTask(e.target.value)}
                 placeholder="Task: your specific responsibility"
-                className="rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+                className="border border-border bg-bg p-3 text-sm text-text"
               />
               <textarea
                 rows={2}
                 value={action}
                 onChange={(e) => setAction(e.target.value)}
                 placeholder="Action: what YOU personally did"
-                className="rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+                className="border border-border bg-bg p-3 text-sm text-text"
               />
               <textarea
                 rows={2}
                 value={result}
                 onChange={(e) => setResult(e.target.value)}
                 placeholder="Result & Learning: measured outcome + takeaway"
-                className="rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+                className="border border-border bg-bg p-3 text-sm text-text"
               />
             </div>
 
@@ -141,7 +143,7 @@ export default function StoriesPage() {
                       key={c.slug}
                       type="button"
                       onClick={() => toggleComp(c.slug)}
-                      className={`rounded-[999px] border px-3 py-1 text-xs transition-colors ${
+                      className={`border px-3 py-1 text-xs transition-colors ${
                         active
                           ? 'border-primary bg-primary/10 text-primary font-medium'
                           : 'border-border bg-bg text-text-muted'

@@ -25,17 +25,13 @@ export async function generateMetadata({
   };
 }
 
-export default async function CompanyGuidePage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function CompanyGuidePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const company = COMPANY_GUIDES.find((c) => c.slug === slug);
   if (!company) notFound();
 
   return (
-    <div className="mx-auto max-w-[960px] space-y-8 px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-[1384px] space-y-12 px-4 pb-24 pt-14 sm:px-8 sm:pt-20">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           {company.sourceUrl ? (
@@ -50,8 +46,10 @@ export default async function CompanyGuidePage({
             </Badge>
           )}
         </div>
-        <h1 className="text-3xl font-semibold text-text">{company.name} Interview Guide</h1>
-        <p className="text-text-muted">{company.overview}</p>
+        <h1 className="display max-w-[14ch] text-[clamp(2.75rem,8vw,7rem)] text-text">
+          {company.name} Interview Guide
+        </h1>
+        <p className="max-w-[52ch] text-lg leading-snug text-text">{company.overview}</p>
         {company.sourceUrl ? (
           <a
             href={company.sourceUrl}
@@ -72,10 +70,10 @@ export default async function CompanyGuidePage({
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Typical Interview Stages</CardTitle>
+            <CardTitle className="text-2xl">Typical Interview Stages</CardTitle>
           </CardHeader>
           <CardContent>
-            <ol className="list-decimal space-y-1.5 pl-4 text-sm text-text-muted">
+            <ol className="list-decimal space-y-2 pl-5 text-lg text-text">
               {company.stages.map((s) => (
                 <li key={s}>{s}</li>
               ))}
@@ -84,10 +82,10 @@ export default async function CompanyGuidePage({
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Values & Frameworks</CardTitle>
+            <CardTitle className="text-2xl">Values & Frameworks</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="list-disc space-y-1.5 pl-4 text-sm text-text-muted">
+            <ul className="list-disc space-y-2 pl-5 text-lg text-text">
               {company.values.map((v) => (
                 <li key={v}>{v}</li>
               ))}
@@ -97,12 +95,12 @@ export default async function CompanyGuidePage({
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-text">Recommended Practice Questions</h2>
+        <h2 className="text-2xl font-semibold text-text">Recommended Practice Questions</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {PUBLIC_QUESTIONS.slice(0, 4).map((q) => (
             <Card key={q.slug}>
               <CardContent className="flex flex-col justify-between gap-3 p-4">
-                <p className="text-sm font-medium text-text">{q.text}</p>
+                <p className="voice text-xl leading-snug text-text">{q.text}</p>
                 <Button size="sm" variant="outline" asChild>
                   <Link href={`/app/drills?questionId=${encodeURIComponent(q.id)}`}>
                     Practice drill

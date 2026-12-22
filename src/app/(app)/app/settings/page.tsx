@@ -72,7 +72,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Settings</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">Settings</h1>
         <p className="text-sm text-text-muted">Manage your appearance and your practice data.</p>
       </div>
 
@@ -98,7 +98,12 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center gap-3 text-sm text-text">
             <p>{SYNC_TEXT[sync]}</p>
             {sync === 'failed' && (
-              <Button type="button" size="sm" variant="outline" onClick={() => void retryAccountSync()}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void retryAccountSync()}
+              >
                 Try again
               </Button>
             )}
@@ -118,7 +123,7 @@ export default function SettingsPage() {
           {confirming && (
             <div
               role="alert"
-              className="space-y-3 rounded-[8px] border border-danger/40 bg-danger/10 p-4 text-sm text-text"
+              className="space-y-3 border border-danger/40 bg-danger/10 p-4 text-sm text-text"
             >
               <p>This deletes every interview, report, story, and plan. It cannot be undone.</p>
               <div className="flex flex-wrap gap-3">
@@ -165,7 +170,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent>
             {confirmingAccount ? (
-              <div className="space-y-3 rounded-[8px] border border-danger/40 bg-danger/10 p-4 text-sm text-text">
+              <div className="space-y-3 border border-danger/40 bg-danger/10 p-4 text-sm text-text">
                 <p>Your account and everything in it will be gone. It cannot be undone.</p>
                 <div className="flex flex-wrap gap-3">
                   <Button

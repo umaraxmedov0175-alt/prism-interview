@@ -52,7 +52,9 @@ export default function DeviceCheckPage() {
         };
         tick();
       } catch {
-        setMicError('Microphone permission denied or unavailable. You can still use text fallback.');
+        setMicError(
+          'Microphone permission denied or unavailable. You can still use text fallback.'
+        );
       }
     }
 
@@ -61,7 +63,7 @@ export default function DeviceCheckPage() {
     return () => {
       active = false;
       mountedRef.current = false;
-      cameraStreamRef.current?.getTracks().forEach(t => t.stop());
+      cameraStreamRef.current?.getTracks().forEach((t) => t.stop());
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       void audioCtx?.close();
@@ -71,7 +73,7 @@ export default function DeviceCheckPage() {
   async function toggleCamera() {
     setCameraError('');
     if (cameraOn) {
-      cameraStreamRef.current?.getTracks().forEach(t => t.stop());
+      cameraStreamRef.current?.getTracks().forEach((t) => t.stop());
       cameraStreamRef.current = null;
       if (videoRef.current?.srcObject) {
         (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
@@ -84,7 +86,7 @@ export default function DeviceCheckPage() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       if (!mountedRef.current) {
-        stream.getTracks().forEach(t => t.stop());
+        stream.getTracks().forEach((t) => t.stop());
         return;
       }
       cameraStreamRef.current = stream;
@@ -97,7 +99,7 @@ export default function DeviceCheckPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Device Check</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">Device Check</h1>
         <p className="text-sm text-text-muted">
           Verify your microphone and optional camera before entering the live interview room.
         </p>
@@ -118,7 +120,7 @@ export default function DeviceCheckPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Mic Level Meter */}
-          <div className="space-y-2 rounded-[8px] border border-border bg-bg p-4">
+          <div className="space-y-2 border border-border bg-bg p-4">
             <div className="flex items-center justify-between text-sm">
               <span className="flex items-center gap-2 font-medium text-text">
                 {micReady ? (
@@ -128,7 +130,7 @@ export default function DeviceCheckPage() {
                 )}
                 Microphone Level
               </span>
-              <span className="font-mono text-xs text-text-muted">{micLevel}%</span>
+              <span className="figure text-xs text-text-muted">{micLevel}%</span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-border">
               <div
@@ -140,7 +142,7 @@ export default function DeviceCheckPage() {
           </div>
 
           {/* Optional Camera Preview */}
-          <div className="space-y-3 rounded-[8px] border border-border bg-bg p-4">
+          <div className="space-y-3 border border-border bg-bg p-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-text">Camera (optional)</span>
               <Button type="button" size="sm" variant="outline" onClick={toggleCamera}>
@@ -157,7 +159,7 @@ export default function DeviceCheckPage() {
                 autoPlay
                 muted
                 playsInline
-                className="aspect-video w-full rounded-[8px] border border-border bg-black object-cover"
+                className="aspect-video w-full border border-border bg-black object-cover"
               />
             )}
             {cameraError && <p className="text-xs text-warning">{cameraError}</p>}

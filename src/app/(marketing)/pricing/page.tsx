@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { PageHeader } from '@/components/marketing/PageHeader';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAILY_AI_LIMITS } from '@/lib/ai/limits';
 
 export const metadata = {
@@ -18,36 +18,36 @@ const FEATURES = [
 
 export default function PricingPage() {
   return (
-    <div className="mx-auto max-w-[800px] px-4 py-16 sm:px-6 sm:py-24">
-      <div className="mb-10 space-y-3">
-        <h1 className="text-3xl font-semibold text-text sm:text-4xl">Pricing</h1>
-        <p className="text-text-muted">
-          Prism: Interview is free. There are no paid plans and we do not ask for a card.
-        </p>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Free</CardTitle>
-          <span className="pt-2 font-mono text-3xl font-semibold text-text">$0</span>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <ul className="space-y-2.5 text-sm text-text-muted">
+    <>
+      <PageHeader title="It is free." ghost="$0">
+        <p>There are no paid plans, and we do not ask for a card.</p>
+      </PageHeader>
+      <div className="mx-auto grid max-w-[1384px] gap-12 px-4 py-14 sm:px-8 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <h2 className="text-2xl font-semibold">What you get</h2>
+          <ul className="mt-4 border-b border-border">
             {FEATURES.map((feature) => (
-              <li key={feature} className="flex items-start gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-                <span>{feature}</span>
+              <li
+                key={feature}
+                className="flex items-start gap-3 border-t border-border py-4 text-xl leading-snug"
+              >
+                <Check className="mt-1 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+                {feature}
               </li>
             ))}
           </ul>
-          <p className="text-sm text-text-muted">
-            To keep it free for everyone, AI use is limited to {DAILY_AI_LIMITS.report} reports and{' '}
+        </div>
+        <div className="space-y-5 lg:col-span-4 lg:col-start-9">
+          <h2 className="text-2xl font-semibold">The one limit</h2>
+          <p className="text-lg leading-snug">
+            To keep it free for everyone, AI use stops at {DAILY_AI_LIMITS.report} reports and{' '}
             {DAILY_AI_LIMITS.drill} drills a day.
           </p>
-          <Button asChild>
+          <Button size="lg" asChild>
             <Link href="/app/practice/new">Start a mock interview</Link>
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </>
   );
 }

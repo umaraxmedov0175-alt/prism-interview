@@ -1,40 +1,40 @@
 import Link from 'next/link';
+import { PageHeader } from '@/components/marketing/PageHeader';
 import { LEARN_GUIDES } from '@/lib/content/catalog';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export const metadata = {
   title: 'Learn Hub',
   description: 'Short, practical interview guides with linked practice drills.',
 };
 
+const FILLS = [
+  { backgroundColor: 'var(--ray-red)', color: '#111113' },
+  { backgroundColor: 'var(--ray-amber)', color: '#111113' },
+  { backgroundColor: 'var(--ray-green)', color: '#111113' },
+];
+
 export default function LearnHubPage() {
   return (
-    <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-12 sm:px-6">
-      <div className="max-w-2xl space-y-2">
-        <h1 className="text-3xl font-semibold text-text">Learn Hub</h1>
-        <p className="text-text-muted">
-          Concise frameworks you can immediately test in a 2–5 minute practice drill.
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {LEARN_GUIDES.map((guide) => (
-          <Link key={guide.slug} href={`/learn/${guide.slug}`} className="block">
-            <Card className="h-full transition-colors hover:border-primary/40">
-              <CardHeader>
-                <Badge variant="neutral" className="w-fit">
-                  {guide.readTime}
-                </Badge>
-                <CardTitle className="pt-2 text-lg">{guide.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-text-muted">{guide.summary}</p>
-              </CardContent>
-            </Card>
+    <>
+      <PageHeader title="Read for four minutes, then try it." ghost="Learn">
+        <p>Short guides. Each one ends in a drill, so you use the idea straight away.</p>
+      </PageHeader>
+      <div className="on-colour grid lg:grid-cols-3">
+        {LEARN_GUIDES.map((guide, i) => (
+          <Link
+            key={guide.slug}
+            href={`/learn/${guide.slug}`}
+            className="ray-button flex min-h-[340px] flex-col justify-between gap-10 p-6 sm:p-8 lg:min-h-[520px]"
+            style={FILLS[i % FILLS.length]}
+          >
+            <h2 className="display text-[clamp(2.25rem,3.4vw,3.5rem)]">{guide.title}</h2>
+            <span>
+              <span className="block max-w-[36ch] text-lg leading-snug">{guide.summary}</span>
+              <span className="mt-4 block font-semibold">{guide.readTime}</span>
+            </span>
           </Link>
         ))}
       </div>
-    </div>
+    </>
   );
 }

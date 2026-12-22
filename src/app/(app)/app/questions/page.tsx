@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Bookmark, Search } from 'lucide-react';
 import { MVP_TRACKS } from '@/lib/ai/question-bank';
 import { PUBLIC_QUESTIONS } from '@/lib/content/catalog';
+import { trackColor } from '@/lib/content/track-colors';
 import { getSavedQuestionIds, toggleSavedQuestionId } from '@/lib/storage/local-sessions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ export default function AppQuestionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Question Bank</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">Question Bank</h1>
         <p className="text-sm text-text-muted">
           Filter questions, save to your practice list, or launch a 2–5 min drill.
         </p>
@@ -42,14 +43,14 @@ export default function AppQuestionsPage() {
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search questions"
             placeholder="Search questions..."
-            className="h-10 w-full rounded-[8px] border border-border bg-bg pl-9 pr-3 text-sm text-text"
+            className="h-10 w-full border border-border bg-bg pl-9 pr-3 text-sm text-text"
           />
         </div>
         <select
           aria-label="Filter by track"
           value={track}
           onChange={(e) => setTrack(e.target.value)}
-          className="h-10 rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+          className="h-10 border border-border bg-bg px-3 text-sm text-text"
         >
           <option value="all">All tracks</option>
           {MVP_TRACKS.map((t) => (
@@ -67,14 +68,18 @@ export default function AppQuestionsPage() {
         {filtered.map((q) => {
           const isSaved = savedIds.includes(q.id);
           return (
-            <Card key={q.id}>
+            <Card
+              key={q.id}
+              className="border-l-8"
+              style={{ borderLeftColor: trackColor(q.trackSlug) }}
+            >
               <CardContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <div className="flex gap-2">
                     <Badge variant="neutral">{q.trackName}</Badge>
                     <Badge variant="primary">{q.difficulty}</Badge>
                   </div>
-                  <p className="text-sm font-medium text-text">{q.text}</p>
+                  <p className="voice text-xl leading-snug text-text">{q.text}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Button

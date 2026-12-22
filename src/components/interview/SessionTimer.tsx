@@ -33,7 +33,7 @@ export function SessionTimer({
     <div className="flex flex-wrap items-center gap-2">
       <span
         aria-label="Session timer"
-        className={`rounded-[8px] border border-border bg-bg px-3 py-1.5 font-mono text-xs font-medium ${
+        className={`border border-border bg-bg px-3 py-1.5 figure text-xs font-medium ${
           elapsedSec >= durationMinutes * 60 ? 'text-warning' : 'text-text'
         }`}
       >

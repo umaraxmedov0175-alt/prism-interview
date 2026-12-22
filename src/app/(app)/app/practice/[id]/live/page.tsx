@@ -392,11 +392,11 @@ export default function LiveInterviewPage() {
           {stage && (
             <div
               role="timer"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-surface p-3 text-sm text-text"
+              className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface p-3 text-sm text-text"
             >
               <span>
                 {stage.phase === 'prep' ? 'Time to think' : 'Time to answer'}:{' '}
-                <span className="font-mono font-semibold">
+                <span className="figure">
                   {Math.max(0, Math.ceil(stage.endsAtMs / 1000 - elapsedSec))}s
                 </span>
               </span>
@@ -461,7 +461,7 @@ export default function LiveInterviewPage() {
                       : 'Speak with the mic or type your answer here...'
                 }
                 disabled={!canAnswer}
-                className="flex-1 rounded-[8px] border border-border bg-bg p-3 text-sm text-text placeholder:text-text-muted"
+                className="flex-1 border border-border bg-bg p-3 text-sm text-text placeholder:text-text-muted"
               />
               <Button type="submit" disabled={!canAnswer || !input.trim()} className="sm:self-end">
                 <Send className="h-4 w-4" />
@@ -476,7 +476,7 @@ export default function LiveInterviewPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 rounded-[12px] border border-border bg-surface p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border border-border bg-surface p-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-3">
           <InterviewerOrb
             speaking={streaming || aiSpeaking}

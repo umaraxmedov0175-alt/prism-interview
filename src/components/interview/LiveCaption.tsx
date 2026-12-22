@@ -12,7 +12,7 @@ interface LiveCaptionProps {
 
 export function LiveCaption({ speaker, text, visible, onToggle }: LiveCaptionProps) {
   return (
-    <div className="rounded-[8px] border border-border bg-bg p-3">
+    <div className="border border-border bg-bg p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-text-muted">Live Captions</span>
         <Button

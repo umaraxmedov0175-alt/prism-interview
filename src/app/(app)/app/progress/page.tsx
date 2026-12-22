@@ -35,7 +35,9 @@ export default function ProgressPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Progress Dashboard</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">
+          Progress Dashboard
+        </h1>
         <p className="text-sm text-text-muted">
           Readiness score, delivery trends, and your session history.
         </p>
@@ -43,8 +45,16 @@ export default function ProgressPage() {
 
       <div className="grid gap-4 sm:grid-cols-4">
         <MetricTile label="Readiness (last 5)" value={recent5.length ? `${avgScore}/100` : '—'} />
-        <MetricTile label="Avg Pace" value={avgWpm !== null ? `${avgWpm} WPM` : '—'} target="130–160" />
-        <MetricTile label="Avg Fillers" value={recent5.length ? `${avgFiller}%` : '—'} target="< 3%" />
+        <MetricTile
+          label="Avg Pace"
+          value={avgWpm !== null ? `${avgWpm} WPM` : '—'}
+          target="130–160"
+        />
+        <MetricTile
+          label="Avg Fillers"
+          value={recent5.length ? `${avgFiller}%` : '—'}
+          target="< 3%"
+        />
         <MetricTile label="Total Sessions" value={reports.length} target="3 / week" />
       </div>
 
@@ -79,12 +89,15 @@ export default function ProgressPage() {
                 {reports.map((r) => (
                   <tr key={r.id} className="border-b border-border/60">
                     <td className="py-2.5 pr-4">
-                      <Link href={`/app/reports/${r.id}`} className="font-medium text-primary hover:underline">
+                      <Link
+                        href={`/app/reports/${r.id}`}
+                        className="font-medium text-primary hover:underline"
+                      >
                         {r.role} · {r.trackSlug}
                       </Link>
                     </td>
                     <td className="py-2.5 pr-4 text-text-muted">{r.level}</td>
-                    <td className="py-2.5 pr-4 font-mono">{r.report.overallScore}</td>
+                    <td className="py-2.5 pr-4 figure">{r.report.overallScore}</td>
                     <td className="py-2.5 pr-4">
                       <Badge variant={r.report.overallScore >= 70 ? 'success' : 'warning'}>
                         {isDemoReport(r) ? 'Demo estimate' : r.report.hireSignal}

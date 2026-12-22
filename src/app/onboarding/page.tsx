@@ -90,7 +90,7 @@ export default function OnboardingPage() {
               Skip to dashboard
             </button>
           </div>
-          <CardTitle className="pt-2 text-xl">Set up your practice target</CardTitle>
+          <CardTitle className="display pt-2 text-4xl">Set up your practice target</CardTitle>
           <CardDescription>
             New mock interviews start with these answers. You can change them each time.
           </CardDescription>
@@ -111,7 +111,7 @@ export default function OnboardingPage() {
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value)}
                 placeholder="e.g. Software Engineer, Product Manager, Consultant"
-                className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
               />
             </div>
           )}
@@ -125,7 +125,7 @@ export default function OnboardingPage() {
                     key={lvl.id}
                     type="button"
                     onClick={() => setLevel(lvl.id)}
-                    className={`rounded-[8px] border px-3 py-2 text-left text-sm transition-colors ${
+                    className={`border px-3 py-2 text-left text-sm transition-colors ${
                       level === lvl.id
                         ? 'border-primary bg-primary/10 text-primary font-medium'
                         : 'border-border bg-bg text-text hover:border-primary/40'
@@ -148,7 +148,7 @@ export default function OnboardingPage() {
                 value={companies}
                 onChange={(e) => setCompanies(e.target.value)}
                 placeholder="e.g. Stripe, Linear, McKinsey"
-                className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
               />
             </div>
           )}
@@ -163,7 +163,7 @@ export default function OnboardingPage() {
                 type="date"
                 value={interviewDate}
                 onChange={(e) => setInterviewDate(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
               />
             </div>
           )}

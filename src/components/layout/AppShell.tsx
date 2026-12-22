@@ -19,6 +19,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import { Logo } from '@/components/layout/Logo';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -67,24 +68,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden border-r border-border bg-surface transition-all duration-200 md:flex md:flex-col',
+          'sticky top-0 hidden h-screen print:!hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 md:flex md:flex-col',
           collapsed ? 'w-16' : 'w-60'
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-4">
           {!collapsed && (
             <Link href="/app" className="flex items-center gap-2 font-semibold text-text">
-              <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-primary text-xs font-bold text-white">
-                P
-              </span>
-              <span className="truncate">Prism: Interview</span>
+              <Logo />
             </Link>
           )}
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-text-muted hover:bg-bg hover:text-text"
+            className="inline-flex h-8 w-8 items-center justify-center text-text-muted hover:bg-bg hover:text-text"
           >
             {collapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -104,10 +102,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors',
-                  active
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-text-muted hover:bg-bg hover:text-text'
+                  'flex items-center gap-3 px-3 py-2.5 text-[15px] font-medium transition-colors',
+                  active ? 'bg-text text-bg' : 'text-text hover:bg-bg'
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -128,12 +124,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
           <aside className="relative z-10 flex w-64 flex-col border-r border-border bg-surface">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
-              <span className="font-semibold text-text">Prism: Interview</span>
+              <Logo />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-text-muted"
+                className="inline-flex h-8 w-8 items-center justify-center text-text-muted"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -149,8 +145,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
                     className={cn(
-                      'flex items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium',
-                      active ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-text'
+                      'flex items-center gap-3 px-3 py-2.5 text-[15px] font-medium',
+                      active ? 'bg-text text-bg' : 'text-text hover:bg-bg'
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -171,18 +167,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-text md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center border border-border bg-surface text-text md:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-border bg-surface px-3 text-xs text-text-muted hover:text-text"
+              className="inline-flex h-9 items-center gap-2 border border-border bg-surface px-3 text-xs text-text-muted hover:text-text"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Quick jump</span>
-              <kbd className="rounded border border-border bg-bg px-1.5 py-0.5 font-mono text-[10px]">
+              <kbd className="border border-border bg-bg px-1.5 py-0.5 figure text-[10px]">
                 Cmd+K
               </kbd>
             </button>
@@ -197,7 +193,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-6">{children}</main>
+        <main className="app-main mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-8 sm:py-10">
+          {children}
+        </main>
       </div>
 
       {/* Command Palette */}
@@ -210,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setCmdOpen(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-[12px] border border-border bg-bg shadow-lg"
+            className="w-full max-w-md overflow-hidden border border-border bg-bg shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center border-b border-border px-3">
@@ -236,7 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       setQuery('');
                       router.push(item.href);
                     }}
-                    className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm text-text hover:bg-surface"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-text hover:bg-surface"
                   >
                     <Icon className="h-4 w-4 text-text-muted" />
                     <span>{item.label}</span>

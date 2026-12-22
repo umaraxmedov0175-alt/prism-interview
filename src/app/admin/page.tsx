@@ -22,7 +22,7 @@ export default async function AdminPage() {
   return (
     <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-10 sm:px-6">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Content Admin</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">Content Admin</h1>
         <p className="text-sm text-text-muted">
           Overview of tracks, rubrics, questions, and company source verification.
         </p>
@@ -33,15 +33,13 @@ export default async function AdminPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-text-muted">MVP Tracks & Rubrics</CardTitle>
           </CardHeader>
-          <CardContent className="font-mono text-2xl font-semibold">
-            {MVP_TRACKS.length}
-          </CardContent>
+          <CardContent className="figure text-2xl font-semibold">{MVP_TRACKS.length}</CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-text-muted">Active Questions</CardTitle>
           </CardHeader>
-          <CardContent className="font-mono text-2xl font-semibold">
+          <CardContent className="figure text-2xl font-semibold">
             {PUBLIC_QUESTIONS.length}
           </CardContent>
         </Card>
@@ -49,7 +47,7 @@ export default async function AdminPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-text-muted">Company Guides</CardTitle>
           </CardHeader>
-          <CardContent className="font-mono text-2xl font-semibold">
+          <CardContent className="figure text-2xl font-semibold">
             {COMPANY_GUIDES.length}
           </CardContent>
         </Card>
@@ -63,7 +61,7 @@ export default async function AdminPage() {
           {COMPANY_GUIDES.map((c) => (
             <div
               key={c.slug}
-              className="flex items-center justify-between rounded-[8px] border border-border bg-bg p-3 text-sm"
+              className="flex items-center justify-between border border-border bg-bg p-3 text-sm"
             >
               <span className="font-medium text-text">{c.name}</span>
               <Badge variant={c.sourceUrl ? 'success' : 'warning'}>

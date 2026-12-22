@@ -4,10 +4,10 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Prism: Interview',
     short_name: 'Prism',
-    description: 'Practice the exact interview you are about to face.',
+    description: 'Practice before the interview.',
     start_url: '/app',
     display: 'standalone',
-    background_color: '#0B0D12',
-    theme_color: '#4F46E5',
+    background_color: '#111113',
+    theme_color: '#111113',
   };
 }

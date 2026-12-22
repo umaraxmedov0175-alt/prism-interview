@@ -110,8 +110,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
+    <div className="grid min-h-screen bg-bg lg:grid-cols-2">
+      <div
+        aria-hidden="true"
+        className="hidden bg-[linear-gradient(var(--ray-red)_0_20%,var(--ray-amber)_20%_40%,var(--ray-green)_40%_60%,var(--ray-blue)_60%_80%,var(--ray-violet)_80%)] [clip-path:polygon(0_0,72%_0,100%_100%,0_100%)] lg:block"
+      />
+      <div className="mx-auto flex w-full max-w-md flex-col justify-center space-y-6 px-4 py-12">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text"
@@ -122,14 +126,14 @@ export default function LoginPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">Sign in to Prism: Interview</CardTitle>
+            <CardTitle className="display text-4xl">Sign in to Prism: Interview</CardTitle>
             <CardDescription>
               No passwords stored. Continue with Google or a one-time email link.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             {linkSession && (
-              <div className="space-y-3 rounded-[8px] border border-border bg-surface p-4 text-sm text-text">
+              <div className="space-y-3 border border-border bg-surface p-4 text-sm text-text">
                 <p>
                   This link signs you in as{' '}
                   <span className="font-mono font-medium">{linkSession.email}</span>. Continue only
@@ -162,7 +166,7 @@ export default function LoginPage() {
             )}
 
             {status === 'sent' ? (
-              <div className="rounded-[8px] border border-success/30 bg-success/10 p-4 text-sm text-text">
+              <div className="border border-success/30 bg-success/10 p-4 text-sm text-text">
                 Check your inbox at <span className="font-mono font-medium">{email}</span> for your
                 sign-in link.
               </div>
@@ -178,7 +182,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text placeholder:text-text-muted"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text placeholder:text-text-muted"
                 />
                 <Button type="submit" className="w-full" disabled={status === 'loading'}>
                   <Mail className="h-4 w-4" />

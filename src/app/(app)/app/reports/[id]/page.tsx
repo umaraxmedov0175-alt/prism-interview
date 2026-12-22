@@ -57,7 +57,9 @@ export default function ReportDetailPage() {
           <p className="text-xs text-text-muted">
             {data.trackSlug} · {data.level} · Model: {data.modelVersion}
           </p>
-          <h1 className="text-2xl font-semibold text-text">Interview Feedback Report</h1>
+          <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">
+            Interview Feedback Report
+          </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => window.print()}>
@@ -71,10 +73,7 @@ export default function ReportDetailPage() {
       </div>
 
       {isDemoReport(data) && (
-        <p
-          role="note"
-          className="rounded-[8px] border border-warning/40 bg-warning/10 p-4 text-sm text-text"
-        >
+        <p role="note" className="border border-warning/40 bg-warning/10 p-4 text-sm text-text">
           <strong>Demo estimate.</strong> No AI graded this interview. The scores come from simple
           rules, such as answer length and whether you used numbers, so they do not show how good
           your answers were.
@@ -122,7 +121,7 @@ export default function ReportDetailPage() {
 
       {/* Top 3 Fixes */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-text">Top Fixes Ranked by Impact</h2>
+        <h2 className="text-2xl font-semibold text-text">Top Fixes Ranked by Impact</h2>
         <div className="grid gap-4 md:grid-cols-3">
           {report.topFixes.map((fix) => (
             <Card key={fix.rank}>
@@ -151,7 +150,7 @@ export default function ReportDetailPage() {
 
       {/* Rubric Breakdown */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-text">Rubric Breakdown</h2>
+        <h2 className="text-2xl font-semibold text-text">Rubric Breakdown</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {report.rubricScores.map((r) => (
             <RubricBar
@@ -167,7 +166,7 @@ export default function ReportDetailPage() {
 
       {/* Per-question Breakdown */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-text">Per-Question Breakdown</h2>
+        <h2 className="text-2xl font-semibold text-text">Per-Question Breakdown</h2>
         {report.perQuestion.map((pq, idx) => (
           <Card key={pq.questionId + idx}>
             <CardHeader>
@@ -179,7 +178,7 @@ export default function ReportDetailPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <div className="rounded-[8px] border border-border bg-bg p-3">
+              <div className="border border-border bg-bg p-3">
                 <p className="text-xs font-medium text-text-muted">Your transcript</p>
                 <p className="mt-1 text-text">{pq.userTranscript}</p>
               </div>
@@ -201,7 +200,7 @@ export default function ReportDetailPage() {
                   </ul>
                 </div>
               </div>
-              <div className="rounded-[8px] border border-border bg-bg p-3">
+              <div className="border border-border bg-bg p-3">
                 <p className="text-xs font-semibold text-text">
                   Improved structure outline (using only your facts)
                 </p>
@@ -219,7 +218,7 @@ export default function ReportDetailPage() {
       {/* Synced Transcript Replay */}
       {session && session.turns.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold text-text">Transcript & Filler-Word Replay</h2>
+          <h2 className="text-2xl font-semibold text-text">Transcript & Filler-Word Replay</h2>
           <ReplayPlayer turns={session.turns} />
         </div>
       )}

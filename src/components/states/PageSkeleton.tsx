@@ -8,11 +8,11 @@ export function PageSkeleton() {
         <Skeleton className="h-4 w-80" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Skeleton className="h-32 w-full rounded-[12px]" />
-        <Skeleton className="h-32 w-full rounded-[12px]" />
-        <Skeleton className="h-32 w-full rounded-[12px]" />
+        <Skeleton className="h-32 w-full " />
+        <Skeleton className="h-32 w-full " />
+        <Skeleton className="h-32 w-full " />
       </div>
-      <Skeleton className="h-64 w-full rounded-[12px]" />
+      <Skeleton className="h-64 w-full " />
     </div>
   );
 }
