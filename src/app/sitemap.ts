@@ -1,9 +1,19 @@
 import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/site-url';
 import { COMPANY_GUIDES, LEARN_GUIDES, PUBLIC_QUESTIONS } from '@/lib/content/catalog';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_APP_URL || 'https://prism-interview.vercel.app';
-  const staticRoutes = ['', '/pricing', '/about', '/privacy', '/terms', '/contact', '/questions', '/learn'];
+  const base = siteUrl();
+  const staticRoutes = [
+    '',
+    '/pricing',
+    '/about',
+    '/privacy',
+    '/terms',
+    '/contact',
+    '/questions',
+    '/learn',
+  ];
 
   return [
     ...staticRoutes.map((route) => ({
