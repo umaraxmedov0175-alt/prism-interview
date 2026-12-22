@@ -22,4 +22,4 @@ In Supabase Auth URL Configuration, set Site URL to the production website and a
 
 Onboarding writes authenticated profile settings to `profiles` using RLS. Interview history, stories, plans and saved questions are kept in account-specific browser storage and synchronized to `practice_items` (migration `0008`). Without that migration the app still works, but history stays in the browser. The older `sessions`, `reports` and `stories` tables are not used by the app.
 
-Status on 22 December 2026: the live project has the tables from `0001`, `0002` and `0004` with RLS on and no policies. `0003`, `0005`, `0007` and `0008` still have to be applied, in that order. Without `0003`, profiles cannot be saved. `0006` creates file storage buckets, which the app does not use.
+Status on 22 December 2026: every migration except `0006` is applied to the live project. `0006` creates file storage buckets, which the app does not use. `0003`, `0005`, `0007` and `0008` were run in the SQL editor, so they are not in the project's migration list. Do not run them again.
