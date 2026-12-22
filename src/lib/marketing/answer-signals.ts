@@ -53,7 +53,7 @@ export function readAnswer(answer: string): AnswerSignal[] {
       id: 'detail',
       label: 'Detail',
       reading: plural(m.totalUserWords, 'word'),
-      value: clamp(m.totalUserWords / 30),
+      value: clamp(m.totalUserWords / 20),
       color: 'var(--ray-violet)',
     },
   ];

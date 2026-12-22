@@ -7,35 +7,31 @@ import { readAnswer } from '@/lib/marketing/answer-signals';
 import { BACKDROP_REACH, createPrismRenderer } from '@/lib/marketing/prism-gl';
 
 const HEADLINE = [
-  ['Practice', 'the', 'exact'],
-  ['interview', 'you', 'are'],
-  ['about', 'to', 'face.'],
+  ['Practice', 'before'],
+  ['the', 'interview.'],
 ];
 
 const SAMPLES = {
   behavioral: {
     label: 'Behavioral',
-    question: 'Tell me about a time you disagreed with a teammate or manager.',
-    answer:
-      'I disagreed with our lead on caching strategy, so I benchmarked both options and cut checkout p95 latency from 420ms to 115ms.',
-    withoutNumbers: 'What was your own role, and what numbers changed after launch?',
-    withNumbers: 'What would you do differently if you faced that disagreement again?',
+    question: 'Tell me about a disagreement at work.',
+    answer: 'I tested both options and cut checkout time from 420ms to 115ms.',
+    withoutNumbers: 'What changed, in numbers?',
+    withNumbers: 'What would you do differently?',
   },
   'system-design': {
     label: 'System Design',
-    question: 'How would you design a rate limiter for a public API gateway?',
-    answer:
-      'I would place a token-bucket limiter at the edge backed by Redis Lua scripts to handle 50k req/s with sub-2ms overhead.',
-    withoutNumbers: 'What throughput and latency are you designing for?',
-    withNumbers: 'How do you handle a Redis shard failure without blocking real traffic?',
+    question: 'Design a rate limiter for a public API.',
+    answer: 'I would use token buckets in Redis to handle 50k requests a second.',
+    withoutNumbers: 'How much traffic do you expect?',
+    withNumbers: 'What happens if Redis fails?',
   },
   consulting: {
     label: 'Consulting',
-    question: 'A SaaS client saw net revenue retention drop from 118% to 104%. Where do you start?',
-    answer:
-      'I would segment the 14-point drop between gross churn and contraction, then isolate which customer cohort drove 80% of the decline.',
-    withoutNumbers: 'Which numbers would you ask for to split churn from contraction?',
-    withNumbers: 'Small-business contraction doubled in Q3. What would you test next?',
+    question: 'Retention fell from 118% to 104%. Why?',
+    answer: 'I would split the 14 points into lost customers and smaller contracts.',
+    withoutNumbers: 'Which numbers would you ask for?',
+    withNumbers: 'Which customers would you check first?',
   },
 };
 type SampleKey = keyof typeof SAMPLES;
@@ -362,14 +358,14 @@ export function PrismHero() {
 
       <h1
         ref={headlineRef}
-        className="display relative text-[12.6vw] leading-[0.9] text-text lg:text-[min(8.8vw,15.5svh)] lg:leading-[0.86]"
+        className="display relative text-[16.6vw] leading-[0.9] text-text lg:text-[min(12.1vw,23svh)] lg:leading-[0.86]"
       >
         {HEADLINE.map((line, l) => (
           <span key={l} className="lg:block">
             {line.map((word, w) => (
               <span key={word}>
                 <span className="rise-mask">
-                  <span className="rise" style={{ animationDelay: `${(l * 3 + w) * 45}ms` }}>
+                  <span className="rise" style={{ animationDelay: `${(l * 2 + w) * 45}ms` }}>
                     {word}
                   </span>
                 </span>{' '}
@@ -382,16 +378,15 @@ export function PrismHero() {
       <div className="relative mt-6 grid flex-1 gap-x-8 gap-y-6 lg:mt-5 lg:grid-cols-12">
         <div className="contents flex-col justify-between gap-5 lg:col-span-4 lg:flex lg:pb-5">
           <div className="order-3 space-y-5 pb-10 lg:order-none lg:space-y-4 lg:pb-0">
-            <p className="max-w-[40ch] text-[17px] leading-snug text-text">
-              An AI interviewer listens, pushes back when you are vague, and scores every answer
-              against a published rubric. Free, and only for practice.
+            <p className="max-w-[24ch] text-[22px] font-semibold leading-tight text-text">
+              Answer an AI interviewer. See what to fix. Free.
             </p>
             <div className="flex flex-wrap gap-2.5">
               <Button size="lg" asChild>
-                <Link href="/app/practice/new">Start a mock interview</Link>
+                <Link href="/app/practice/new">Start practicing</Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link href="/questions">Browse questions</Link>
+                <Link href="/questions">See questions</Link>
               </Button>
             </div>
           </div>
@@ -419,17 +414,17 @@ export function PrismHero() {
             <div className="px-4 py-3">
               <p className="voice text-xl leading-tight text-text">{sample.question}</p>
               <label htmlFor="hero-answer" className="mt-2 block text-[13px] text-text-muted">
-                Edit the answer below and watch the rays change
+                Edit this answer
               </label>
               <textarea
                 id="hero-answer"
-                rows={3}
+                rows={2}
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
                 className="mt-1 w-full resize-none border-b-2 border-text bg-transparent py-1.5 text-base leading-snug text-text"
               />
               <p className="mt-2 text-[15px] leading-snug text-text">
-                <span className="text-text-muted">Then the interviewer asks: </span>
+                <span className="text-text-muted">Next question: </span>
                 <span className="voice text-[17px]">
                   {hasNumbers ? sample.withNumbers : sample.withoutNumbers}
                 </span>

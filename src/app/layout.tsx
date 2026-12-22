@@ -29,7 +29,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Prism: Interview — Practice the exact interview you are about to face',
+    default: 'Prism: Practice before the interview',
     template: '%s | Prism: Interview',
   },
   description:
