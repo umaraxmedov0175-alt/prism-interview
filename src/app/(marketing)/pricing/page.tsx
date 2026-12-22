@@ -19,7 +19,7 @@ const FEATURES = [
 export default function PricingPage() {
   return (
     <>
-      <PageHeader title="It is free." ghost="$0">
+      <PageHeader title="It is free." ghost="$0" rest={{ x: 0.1, y: -0.22, z: 0.02 }}>
         <p>There are no paid plans, and we do not ask for a card.</p>
       </PageHeader>
       <div className="mx-auto grid max-w-[1384px] gap-12 px-4 py-14 sm:px-8 lg:grid-cols-12">

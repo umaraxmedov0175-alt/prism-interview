@@ -78,7 +78,9 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Appearance</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Appearance
+          </CardTitle>
           <CardDescription>Switch between light and dark mode.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-between">
@@ -89,7 +91,9 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Privacy & Data Control</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Privacy & Data Control
+          </CardTitle>
           <CardDescription>
             Export your sessions, reports, and stories as JSON, or delete them.
           </CardDescription>
@@ -163,7 +167,9 @@ export default function SettingsPage() {
       {supabaseConfigured && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Delete account</CardTitle>
+            <CardTitle as="h2" className="text-base">
+              Delete account
+            </CardTitle>
             <CardDescription>
               Deletes your account, your setup answers, and all your practice data.
             </CardDescription>

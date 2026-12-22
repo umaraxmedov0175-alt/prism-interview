@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { LEARN_GUIDES } from '@/lib/content/catalog';
+import { PageHeader } from '@/components/marketing/PageHeader';
 import { Button } from '@/components/ui/button';
 
 export function generateStaticParams() {
@@ -31,22 +32,23 @@ export default async function LearnGuideDetailPage({
 
   return (
     <article>
-      <div className="px-4 pt-6 sm:px-8">
-        <Link
-          href="/learn"
-          className="mx-auto flex h-11 max-w-[1320px] items-center gap-2 font-semibold underline-offset-4 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          All guides
-        </Link>
-      </div>
-      <header className="border-b border-text px-4 pb-12 pt-8 sm:px-8 sm:pt-14">
-        <div className="mx-auto max-w-[1320px]">
-          <h1 className="display max-w-[16ch] text-[clamp(2.5rem,7vw,6.5rem)]">{guide.title}</h1>
-          <p className="mt-6 max-w-[52ch] text-lg leading-snug">{guide.summary}</p>
-          <p className="mt-3 text-text-muted">{guide.readTime}</p>
-        </div>
-      </header>
+      <PageHeader
+        title={guide.title}
+        ghost="Read"
+        rest={{ x: 0.12, y: -0.34, z: 0.03 }}
+        above={
+          <Link
+            href="/learn"
+            className="inline-flex h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            All guides
+          </Link>
+        }
+      >
+        <p>{guide.summary}</p>
+        <p className="mt-3 text-text-muted">{guide.readTime}</p>
+      </PageHeader>
       <div className="mx-auto max-w-[1384px] px-4 pb-20 pt-4 sm:px-8">
         {guide.sections.map((sec) => (
           <section

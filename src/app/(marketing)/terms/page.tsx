@@ -6,7 +6,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <PageHeader title="Terms of Service" ghost="Terms">
+    <PageHeader title="Terms of Service" ghost="Terms" rest={{ x: 0.2, y: -0.6, z: -0.04 }}>
       <p>
         {/* TODO: Replace with lawyer-reviewed terms of service before public launch */}
         Prism: Interview is provided exclusively for interview preparation and practice. You retain

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Mic } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,6 @@ export default function ReportsListPage() {
 
       {reports.length === 0 ? (
         <EmptyState
-          icon={<FileText className="h-5 w-5" />}
           title="No reports yet"
           description="Complete a mock interview to generate your first rubric and delivery report."
           action={

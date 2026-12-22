@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
+import { PrismLight } from '@/components/prism/PrismLight';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,9 @@ const NAV_ITEMS = [
   { href: '/app/progress', label: 'Progress', icon: BarChart3 },
   { href: '/app/settings', label: 'Settings', icon: Settings },
 ];
+
+/** These pages have a prism of their own. */
+const LIT_PAGES = [/^\/app$/, /^\/app\/(practice|drills)/, /^\/app\/reports\/./];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -58,6 +62,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const page = NAV_ITEMS.findLastIndex((item) => pathname.startsWith(item.href));
+  const showPrism = !collapsed && !LIT_PAGES.some((lit) => lit.test(pathname));
 
   const filteredNav = NAV_ITEMS.filter((item) =>
     item.label.toLowerCase().includes(query.toLowerCase())
@@ -112,6 +119,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        {/* Every page turns the prism a little further. */}
+        {showPrism && (
+          <PrismLight
+            words={NAV_ITEMS[page].label}
+            rest={{ x: 0.05 + page * 0.035, y: -0.65 + page * 0.075, z: -0.02 }}
+            alive={false}
+            at={{ x: 0.42, y: 0.5, size: 1, most: 0.85 }}
+            className="hidden h-56 bg-surface [@media(min-height:720px)]:block"
+          />
+        )}
       </aside>
 
       {/* Mobile Drawer */}

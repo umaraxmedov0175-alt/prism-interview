@@ -108,7 +108,9 @@ export default function DeviceCheckPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Audio & Video Preview</CardTitle>
+            <CardTitle as="h2" className="text-base">
+              Audio & Video Preview
+            </CardTitle>
             <Badge variant={micReady ? 'success' : 'warning'}>
               <Wifi className="h-3 w-3" />
               {micReady ? 'Ready' : 'Text fallback ready'}

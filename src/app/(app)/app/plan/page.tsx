@@ -87,7 +87,9 @@ export default function InterviewPlanPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Target Interview Details</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Target Interview Details
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleBuild} className="space-y-4">
