@@ -16,6 +16,9 @@ const EndSessionSchema = z.object({
       text: fields.turnText,
       startMs: z.number(),
       endMs: z.number(),
+      speech: z
+        .object({ ms: z.number().min(0).max(3_600_000), words: z.number().int().min(0).max(20_000) })
+        .optional(),
     })
   ),
 });

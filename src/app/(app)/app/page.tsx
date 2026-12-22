@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { listReports, type StoredReport } from '@/lib/storage/local-sessions';
+import { isDemoReport, listReports, type StoredReport } from '@/lib/storage/local-sessions';
 
 function toDayKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -134,7 +134,7 @@ export default function DashboardPage() {
                         {r.report.overallScore} / 100
                       </span>
                       <Badge variant={r.report.overallScore >= 70 ? 'success' : 'warning'}>
-                        {r.report.hireSignal}
+                        {isDemoReport(r) ? 'Demo estimate' : r.report.hireSignal}
                       </Badge>
                     </div>
                   </CardContent>

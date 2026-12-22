@@ -13,6 +13,7 @@ test.describe('Phase 5 — Privacy & Launch Polish', () => {
     await page.goto('/app/settings');
     await expect(page.getByRole('button', { name: /export my data/i })).toBeVisible();
     await page.getByRole('button', { name: /delete all sessions & data/i }).click();
+    await page.getByRole('button', { name: /yes, delete everything/i }).click();
     await expect(page.getByRole('status')).toContainText('deleted');
   });
 });

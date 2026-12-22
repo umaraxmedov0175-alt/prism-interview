@@ -32,6 +32,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         id: crypto.randomUUID(),
         questionId: parsed.questionId,
+        demo: true,
         feedback: {
           score,
           whatImproved: [

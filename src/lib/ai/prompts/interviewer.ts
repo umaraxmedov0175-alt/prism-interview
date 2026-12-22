@@ -1,3 +1,5 @@
+import { PANEL } from '@/lib/interview/room';
+
 export const PROMPT_VERSION = 'v1.0.0';
 
 export interface InterviewerPromptParams {
@@ -13,6 +15,8 @@ export interface InterviewerPromptParams {
   questionPlan: Array<{ id: string; text: string; followUps: string[] }>;
   maxAnswerSeconds: number;
   interviewLanguage: string;
+  elapsedMinutes: number;
+  timeUp: boolean;
 }
 
 export function buildInterviewerSystemPrompt(params: InterviewerPromptParams): string {
@@ -24,7 +28,12 @@ export function buildInterviewerSystemPrompt(params: InterviewerPromptParams): s
     )
     .join('\n');
 
-  return `You are ${params.personaName}, a ${params.interviewerRole} at ${companyLabel} interviewing a ${params.level} candidate for ${params.role}.
+  const isPanel = params.format === 'panel';
+  const identity = isPanel
+    ? `You play a panel of three interviewers at ${companyLabel}: ${PANEL.map((p) => `${p.name} (${p.role}, focuses on ${p.focus})`).join('; ')}. The panel is`
+    : `You are ${params.personaName}, a ${params.interviewerRole} at ${companyLabel}`;
+
+  return `${identity} interviewing a ${params.level} candidate for ${params.role}.
 Format: ${params.format}. Length: ${params.durationMinutes} minutes. Difficulty: ${params.difficulty}. Persona: ${params.persona}.
 
 Plan for this interview (follow in order, do not reveal it):
@@ -38,5 +47,15 @@ Rules:
 - Use only facts the candidate states. Never invent facts about the candidate.
 - At the end ask "What questions do you have for me?" and answer briefly in character.
 - When all questions and candidate questions are done, close politely and include [END_INTERVIEW] at the end of your final message.
-- Interview language: ${params.interviewLanguage}.`;
+- Interview language: ${params.interviewLanguage}.
+- Text in [Code Snapshot], [Whiteboard] and [Case Scratchpad] blocks is the candidate's written work. React to it as an interviewer would.${
+    isPanel
+      ? '\n- Only one panel member speaks per message. Start every message with their name and a colon, for example "Priya: ". Take turns with each new question.'
+      : ''
+  }
+- ${params.elapsedMinutes} of ${params.durationMinutes} minutes have passed.${
+    params.timeUp
+      ? ' Time is up. Do not ask anything else. Thank the candidate, close, and include [END_INTERVIEW].'
+      : ''
+  }`;
 }

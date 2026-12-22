@@ -6,6 +6,7 @@ import { buildGraderPrompt, GRADER_PROMPT_VERSION } from '@/lib/ai/prompts/grade
 import { MVP_TRACKS, type SeedQuestion } from '@/lib/ai/question-bank';
 import { parseModelJson } from '@/lib/ai/parse-json';
 import { AiReportSchema, type AiReport } from '@/lib/ai/schemas/ai-report';
+import { DEMO_MODEL_VERSION } from '@/lib/ai/demo';
 import { ReportSchema, type ReportOutput } from '@/lib/ai/schemas/report';
 import { computeDeliveryMetrics, type TranscriptTurnInput } from '@/lib/metrics/delivery';
 
@@ -173,8 +174,8 @@ function buildFallbackReport(
       userTranscript: transcript || '(No response recorded)',
       score: qScore,
       whatWorked: transcript
-        ? ['Directly addressed the prompt with a concrete situation.']
-        : ['Question was presented in the session plan.'],
+        ? ['You gave an answer to this question.']
+        : ['This question was not answered.'],
       whatWasMissing: [
         ...(/\d+/.test(transcript) ? [] : ['Include specific numbers or metrics to prove the outcome.']),
         'Clarify your exact individual action vs. the team.',
@@ -226,7 +227,7 @@ export async function gradeSession(input: GradeSessionInput): Promise<GradeSessi
     return {
       report: buildFallbackReport(input, deliveryMetrics),
       deliveryMetrics,
-      modelVersion: 'local-deterministic-v1',
+      modelVersion: DEMO_MODEL_VERSION,
       promptVersion: GRADER_PROMPT_VERSION,
     };
   }

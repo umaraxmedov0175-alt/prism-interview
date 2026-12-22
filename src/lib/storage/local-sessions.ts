@@ -24,10 +24,19 @@ function validReport(value: unknown) {
   if (!record(value) || typeof value.id !== 'string' || !record(value.deliveryMetrics)) return false;
   return ReportSchema.safeParse(value.report).success;
 }
+import { DEMO_MODEL_VERSION } from '@/lib/ai/demo';
 import { ReportSchema } from '@/lib/ai/schemas/report';
 import type { SeedQuestion } from '@/lib/ai/question-bank';
 import type { ReportOutput } from '@/lib/ai/schemas/report';
 import type { DeliveryMetrics } from '@/lib/metrics/delivery';
+
+export interface StoredTurn {
+  speaker: 'ai' | 'user';
+  text: string;
+  startMs: number;
+  endMs: number;
+  speech?: { ms: number; words: number };
+}
 
 export interface StoredSession {
   id: string;
@@ -42,7 +51,10 @@ export interface StoredSession {
   persona: 'friendly' | 'neutral' | 'skeptical';
   interviewLanguage: string;
   questionPlan: SeedQuestion[];
-  turns: Array<{ speaker: 'ai' | 'user'; text: string; startMs: number; endMs: number }>;
+  turns: StoredTurn[];
+  /** Interview clock, kept so that a reload does not restart it. */
+  elapsedMs?: number;
+  finished?: boolean;
   createdAt: string;
 }
 
@@ -57,6 +69,10 @@ export interface StoredReport {
   promptVersion: string;
   report: ReportOutput;
   deliveryMetrics: DeliveryMetrics;
+}
+
+export function isDemoReport(report: Pick<StoredReport, 'modelVersion'>) {
+  return report.modelVersion === DEMO_MODEL_VERSION;
 }
 
 const SESSIONS_KEY = 'prism_sessions_v1';

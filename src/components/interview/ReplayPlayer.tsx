@@ -78,9 +78,7 @@ export function ReplayPlayer({ turns, audioUrl }: ReplayPlayerProps) {
                 <span className="font-mono text-[11px] text-text-muted">
                   {mm}:{ss}
                 </span>
-                {audioUrl && (
-                  <span className="text-[11px] text-primary">Jump to timestamp</span>
-                )}
+                {audioUrl && <span className="text-[11px] text-primary">Jump to timestamp</span>}
               </div>
               <TranscriptLine speaker={turn.speaker} text={turn.text} />
             </button>

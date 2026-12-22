@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
-async function startLiveSession(page: Page, trackSlug: 'software-engineering' | 'system-design' | 'consulting') {
+async function startLiveSession(
+  page: Page,
+  trackSlug: 'software-engineering' | 'system-design' | 'consulting'
+) {
   await page.goto('/app/practice/new');
   await expect(page.getByRole('heading', { name: /new mock interview/i })).toBeVisible();
 

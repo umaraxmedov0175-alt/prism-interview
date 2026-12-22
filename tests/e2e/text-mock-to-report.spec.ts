@@ -28,33 +28,27 @@ test.describe('Phase 1 — Text Mock to Report & Drill', () => {
     await expect(page.getByText('You').first()).toBeVisible();
     await page.waitForTimeout(500);
 
-    await page.screenshot({
-      path: 'C:/Users/HP/.gemini/antigravity/brain/88ef9704-6e4f-495f-81e5-ae18984736f0/live-room-light.png',
-    });
-
     // End interview -> Report
     await page.getByRole('button', { name: /end interview/i }).click();
     await expect(page).toHaveURL(/\/app\/reports\/.+/);
     await expect(page.getByRole('heading', { name: /interview feedback report/i })).toBeVisible();
     await expect(page.getByText(/rubric breakdown/i)).toBeVisible();
 
-    await page.screenshot({
-      path: 'C:/Users/HP/.gemini/antigravity/brain/88ef9704-6e4f-495f-81e5-ae18984736f0/report-light.png',
-    });
-
     // Toggle dark mode on report
     await page.getByRole('button', { name: /switch to dark mode|toggle theme/i }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await page.screenshot({
-      path: 'C:/Users/HP/.gemini/antigravity/brain/88ef9704-6e4f-495f-81e5-ae18984736f0/report-dark.png',
-    });
 
     // Navigate to Drill from Top Fix
-    await page.getByRole('link', { name: /retry with this fix/i }).first().click();
+    await page
+      .getByRole('link', { name: /retry with this fix/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/app\/drills/);
-    await page.getByPlaceholder(/write your improved answer/i).fill(
-      'In Q3, I personally owned the Redis caching rollout across 4 microservices, cutting p99 latency by 65% and saving $1,200/month in DB compute.'
-    );
+    await page
+      .getByPlaceholder(/write your improved answer/i)
+      .fill(
+        'In Q3, I personally owned the Redis caching rollout across 4 microservices, cutting p99 latency by 65% and saving $1,200/month in DB compute.'
+      );
     await page.getByRole('button', { name: /grade my attempt/i }).click();
     await expect(page.getByText(/drill result/i)).toBeVisible();
   });

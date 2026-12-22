@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { clearAllUserData, exportAllUserData } from '@/lib/storage/local-sessions';
 
 export default function SettingsPage() {
+  const [confirming, setConfirming] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
   function handleExport() {
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   }
 
   function handleDeleteAll() {
+    setConfirming(false);
     clearAllUserData();
     setStatusMsg('All local sessions, reports, stories, and plans have been deleted.');
   }
@@ -61,11 +63,29 @@ export default function SettingsPage() {
               <Download className="h-4 w-4" />
               Export my data (JSON)
             </Button>
-            <Button type="button" variant="danger" onClick={handleDeleteAll}>
-              <Trash2 className="h-4 w-4" />
-              Delete all sessions & data
-            </Button>
+            {!confirming && (
+              <Button type="button" variant="danger" onClick={() => setConfirming(true)}>
+                <Trash2 className="h-4 w-4" />
+                Delete all sessions & data
+              </Button>
+            )}
           </div>
+          {confirming && (
+            <div
+              role="alert"
+              className="space-y-3 rounded-[8px] border border-danger/40 bg-danger/10 p-4 text-sm text-text"
+            >
+              <p>This deletes every interview, report, story, and plan. It cannot be undone.</p>
+              <div className="flex flex-wrap gap-3">
+                <Button type="button" variant="danger" size="sm" onClick={handleDeleteAll}>
+                  Yes, delete everything
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
           {statusMsg && (
             <p role="status" className="text-xs text-success">
               {statusMsg}

@@ -13,7 +13,13 @@ import { PageSkeleton } from '@/components/states/PageSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getReport, getSession, type StoredReport, type StoredSession } from '@/lib/storage/local-sessions';
+import {
+  getReport,
+  getSession,
+  isDemoReport,
+  type StoredReport,
+  type StoredSession,
+} from '@/lib/storage/local-sessions';
 
 export default function ReportDetailPage() {
   const params = useParams<{ id: string }>();
@@ -64,6 +70,17 @@ export default function ReportDetailPage() {
         </div>
       </div>
 
+      {isDemoReport(data) && (
+        <p
+          role="note"
+          className="rounded-[8px] border border-warning/40 bg-warning/10 p-4 text-sm text-text"
+        >
+          <strong>Demo estimate.</strong> No AI graded this interview. The scores come from simple
+          rules, such as answer length and whether you used numbers, so they do not show how good
+          your answers were.
+        </p>
+      )}
+
       {/* Overview */}
       <Card>
         <CardContent className="grid gap-6 p-6 lg:grid-cols-12 lg:items-center">
@@ -71,7 +88,13 @@ export default function ReportDetailPage() {
             <ScoreRing score={report.overallScore} hireSignal={report.hireSignal} />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-8">
-            <MetricTile label="Words / min" value={deliveryMetrics.wordsPerMinute} target="130–160" />
+            <MetricTile
+              label="Words / min"
+              value={deliveryMetrics.wordsPerMinute ?? '—'}
+              target={
+                deliveryMetrics.wordsPerMinute === null ? 'measured when you speak' : '130–160'
+              }
+            />
             <MetricTile
               label="Filler words"
               value={`${deliveryMetrics.fillerPercentage}%`}
@@ -79,8 +102,14 @@ export default function ReportDetailPage() {
             />
             <MetricTile
               label="Avg answer"
-              value={`${deliveryMetrics.avgAnswerLengthSec}s`}
-              target="90–150s"
+              value={
+                deliveryMetrics.avgAnswerLengthSec === null
+                  ? '—'
+                  : `${deliveryMetrics.avgAnswerLengthSec}s`
+              }
+              target={
+                deliveryMetrics.avgAnswerLengthSec === null ? 'measured when you speak' : '90–150s'
+              }
             />
             <MetricTile
               label="I vs We"

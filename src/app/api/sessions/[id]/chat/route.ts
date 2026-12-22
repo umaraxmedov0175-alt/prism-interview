@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { checkAiAccess } from '@/lib/ai/access';
 import { getTextClient, getTextModel } from '@/lib/ai/client';
-import { buildFallbackReply } from '@/lib/ai/fallback-interviewer';
+import { buildFallbackReply, buildOneWayReply } from '@/lib/ai/fallback-interviewer';
 import { buildInterviewerSystemPrompt } from '@/lib/ai/prompts/interviewer';
 import { errorResponse, readJson } from '@/lib/api/request';
 import * as fields from '@/lib/api/schemas';
@@ -16,6 +16,7 @@ const ChatRequestSchema = z.object({
   difficulty: fields.difficulty.default('realistic'),
   persona: fields.persona.default('neutral'),
   questionIds: fields.questionIds,
+  elapsedSec: z.number().min(0).max(86_400).default(0),
   turns: fields.turnList(z.object({ speaker: z.enum(['ai', 'user']), text: fields.turnText })),
 });
 
@@ -24,12 +25,18 @@ const TEXT_HEADERS = { 'Content-Type': 'text/plain; charset=utf-8' };
 export async function POST(request: Request) {
   try {
     const { questionIds: questionPlan, ...parsed } = await readJson(request, ChatRequestSchema);
+    const timeUp = parsed.elapsedSec >= parsed.durationMinutes * 60;
+
+    if (parsed.formatSlug === 'one-way-recorded') {
+      return new Response(buildOneWayReply({ ...parsed, questionPlan }), { headers: TEXT_HEADERS });
+    }
+
     const denied = await checkAiAccess('chat');
     if (denied) return denied;
     const ai = getTextClient();
 
     if (!ai) {
-      return new Response(buildFallbackReply({ ...parsed, questionPlan }), { headers: TEXT_HEADERS });
+      return new Response(buildFallbackReply({ ...parsed, questionPlan, timeUp }), { headers: TEXT_HEADERS });
     }
 
     const systemInstruction = buildInterviewerSystemPrompt({
@@ -45,6 +52,8 @@ export async function POST(request: Request) {
       questionPlan,
       maxAnswerSeconds: 150,
       interviewLanguage: 'en',
+      elapsedMinutes: Math.floor(parsed.elapsedSec / 60),
+      timeUp,
     });
 
     const historyText =

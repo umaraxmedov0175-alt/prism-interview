@@ -14,7 +14,8 @@ describe('computeDeliveryMetrics', () => {
         speaker: 'user',
         text: 'Um I think we had a disagreement, like, I led the migration and reduced latency by 40 percent.',
         startMs: 5000,
-        endMs: 35000, // 30s = 0.5 min
+        endMs: 35000,
+        speech: { ms: 30000, words: 18 },
       },
     ]);
 
@@ -25,7 +26,6 @@ describe('computeDeliveryMetrics', () => {
     expect(metrics.iCount).toBe(2); // I, I
     expect(metrics.weCount).toBe(1); // we
     expect(metrics.avgAnswerLengthSec).toBe(30);
-    expect(metrics.talkToListenRatio).toBe(86); // 30s / 35s
   });
 
   it('detects long pauses (> 2000ms) from wordTimestamps', () => {

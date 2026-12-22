@@ -18,17 +18,9 @@ test.describe('Phase 0 — Marketing & Dashboard', () => {
     await page.getByLabel(/edit the answer below/i).fill('I would use Redis caching.');
     await expect(page.getByText('Missing', { exact: true })).toBeVisible();
 
-    await page.screenshot({
-      path: 'C:/Users/HP/.gemini/antigravity/brain/88ef9704-6e4f-495f-81e5-ae18984736f0/redesign-light.png',
-    });
-
     const toggle = page.getByRole('button', { name: /switch to dark mode|toggle theme/i });
     await toggle.click();
     await expect(page.locator('html')).toHaveClass(/dark/);
-
-    await page.screenshot({
-      path: 'C:/Users/HP/.gemini/antigravity/brain/88ef9704-6e4f-495f-81e5-ae18984736f0/redesign-dark.png',
-    });
 
     expect(errors).toEqual([]);
   });
