@@ -148,6 +148,17 @@ h4 {
   transform: scaleX(1);
 }
 
+/* The spectrum travels along a line while a page loads. */
+.loading-light {
+  background: var(--spectrum) 0 0 / 40% 100% no-repeat var(--border);
+  animation: loading-light 1.4s cubic-bezier(0.6, 0, 0.3, 1) infinite alternate;
+}
+@keyframes loading-light {
+  to {
+    background-position: 100% 0;
+  }
+}
+
 /* Headline words rise out of their own line */
 .rise-mask {
   display: inline-block;

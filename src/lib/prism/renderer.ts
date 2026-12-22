@@ -1,4 +1,4 @@
-import { FACE, HALF_LENGTH } from './prism-optics';
+import { FACE, HALF_LENGTH } from './optics';
 
 /**
  * Draws a glass prism in WebGL. Every pixel follows a ray through the solid and out of the back,

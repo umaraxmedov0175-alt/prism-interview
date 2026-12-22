@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Mic, Flame, FileText, ArrowRight } from 'lucide-react';
+import { Mic, Flame, ArrowRight } from 'lucide-react';
+import { PrismLight } from '@/components/prism/PrismLight';
 import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { trackColor } from '@/lib/content/track-colors';
+import { TRACK_ORDER, trackColor } from '@/lib/content/track-colors';
 import { isDemoReport, listReports, type StoredReport } from '@/lib/storage/local-sessions';
 
 function toDayKey(date: Date): string {
@@ -30,6 +31,14 @@ function computeStreakDays(reports: StoredReport[]): number {
   return streak;
 }
 
+const TRACK_NAMES: Record<string, string> = {
+  behavioral: 'Behavioral',
+  'general-hr': 'HR',
+  'software-engineering': 'Coding',
+  'system-design': 'System Design',
+  consulting: 'Consulting',
+};
+
 export default function DashboardPage() {
   const [reports, setReports] = useState<StoredReport[]>([]);
 
@@ -42,6 +51,10 @@ export default function DashboardPage() {
     recent5.length > 0
       ? Math.round(recent5.reduce((sum, r) => sum + r.report.overallScore, 0) / recent5.length)
       : null;
+
+  const trackScores = TRACK_ORDER.map(
+    (track) => reports.find((r) => r.trackSlug === track)?.report.overallScore ?? null
+  );
 
   const weekAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const weeklyCount = reports.filter((r) => new Date(r.createdAt).getTime() >= weekAgoMs).length;
@@ -63,6 +76,22 @@ export default function DashboardPage() {
           </Link>
         </Button>
       </div>
+
+      <PrismLight
+        words={recent5.map((r) => `${r.role} ${r.trackSlug}`).join(' ') || 'Your first interview'}
+        values={trackScores.map((score) => (score ?? 0) / 100)}
+        labels={TRACK_ORDER.map((track, i) => ({
+          name: TRACK_NAMES[track],
+          reading: trackScores[i] === null ? '—' : String(trackScores[i]),
+        }))}
+        at={{ x: 0.46, y: 0.5, size: 1.1, most: 0.5 }}
+        atNarrow={{ x: 0.3, y: 0.62, size: 0.72, most: 0.7 }}
+        className="h-80 border border-border bg-surface p-5 sm:p-6"
+      >
+        <h2 className="relative max-w-[14ch] text-2xl font-semibold leading-tight text-text">
+          Every track you practice opens its colour
+        </h2>
+      </PrismLight>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -104,7 +133,7 @@ export default function DashboardPage() {
         <h2 className="text-2xl font-semibold text-text">Recent Reports</h2>
         {reports.length === 0 ? (
           <EmptyState
-            icon={<FileText className="h-5 w-5" />}
+            light={false}
             title="No sessions completed yet"
             description="Run a 10-minute behavioral or role-specific mock to get your rubric breakdown and top 3 fixes."
             action={

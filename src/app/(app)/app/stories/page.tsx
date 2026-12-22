@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BookOpen, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { CompetencyGrid } from '@/components/interview/CompetencyGrid';
 import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +82,9 @@ export default function StoriesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Add a Real Experience</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Add a Real Experience
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">
@@ -166,7 +168,6 @@ export default function StoriesPage() {
 
       {stories.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="h-5 w-5" />}
           title="No stories saved yet"
           description="Add 3–5 real stories above to fill your competency coverage grid."
         />

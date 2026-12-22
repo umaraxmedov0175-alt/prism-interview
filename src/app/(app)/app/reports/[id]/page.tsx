@@ -10,6 +10,8 @@ import { RubricBar } from '@/components/interview/RubricBar';
 import { ScoreRing } from '@/components/interview/ScoreRing';
 import { ErrorState } from '@/components/states/ErrorState';
 import { PageSkeleton } from '@/components/states/PageSkeleton';
+import { PrismLight } from '@/components/prism/PrismLight';
+import { readAnswer } from '@/lib/marketing/answer-signals';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,6 +51,12 @@ export default function ReportDetailPage() {
   }
 
   const { report, deliveryMetrics } = data;
+  // The same five counts as on the home page, here for everything the person said.
+  const answers = (session?.turns ?? [])
+    .filter((turn) => turn.speaker === 'user')
+    .map((turn) => turn.text)
+    .join(' ');
+  const signals = readAnswer(answers);
 
   return (
     <div className="space-y-8">
@@ -82,11 +90,21 @@ export default function ReportDetailPage() {
 
       {/* Overview */}
       <Card>
-        <CardContent className="grid gap-6 p-6 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-4">
-            <ScoreRing score={report.overallScore} hireSignal={report.hireSignal} />
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-8">
+        <CardContent className="p-0">
+          <PrismLight
+            words={answers}
+            values={signals.map((signal) => signal.value)}
+            labels={signals.map(({ label, reading }) => ({ name: label, reading }))}
+            alive={false}
+            at={{ x: 0.52, y: 0.5, size: 1.1, most: 0.42 }}
+            atNarrow={{ x: 0.34, y: 0.72, size: 0.5, most: 0.66 }}
+            className="h-[460px] bg-surface p-6 sm:h-80 print:h-auto"
+          >
+            <div className="relative max-w-[15rem]">
+              <ScoreRing score={report.overallScore} hireSignal={report.hireSignal} />
+            </div>
+          </PrismLight>
+          <div className="grid grid-cols-2 gap-3 p-6 pt-3 sm:grid-cols-4">
             <MetricTile
               label="Words / min"
               value={deliveryMetrics.wordsPerMinute ?? '—'}

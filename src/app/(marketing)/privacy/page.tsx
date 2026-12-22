@@ -31,7 +31,7 @@ export default function PrivacyPage() {
   return (
     <>
       {/* TODO: Replace with lawyer-reviewed privacy policy before public launch */}
-      <PageHeader title="Privacy Policy" ghost="Yours" />
+      <PageHeader title="Privacy Policy" ghost="Yours" rest={{ x: 0.05, y: -0.05, z: -0.02 }} />
       <div className="mx-auto max-w-[1384px] px-4 py-10 sm:px-8">
         {SECTIONS.map((section) => (
           <section

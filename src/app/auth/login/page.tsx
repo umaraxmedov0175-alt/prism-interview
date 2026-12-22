@@ -6,8 +6,9 @@ import { safeReturnPath } from '@/lib/supabase/redirect';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { LightPage } from '@/components/prism/LightPage';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft } from 'lucide-react';
 
 const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true';
@@ -79,15 +80,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-bg lg:grid-cols-2">
-      <div
-        aria-hidden="true"
-        className="hidden bg-[linear-gradient(var(--ray-red)_0_20%,var(--ray-amber)_20%_40%,var(--ray-green)_40%_60%,var(--ray-blue)_60%_80%,var(--ray-violet)_80%)] [clip-path:polygon(0_0,72%_0,100%_100%,0_100%)] lg:block"
-      />
-      <main className="mx-auto flex w-full max-w-md flex-col justify-center space-y-6 px-4 py-12">
+    <LightPage words={email || 'Sign in to Prism Interview'}>
+      <div className="space-y-5">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text"
+          className="inline-flex items-center gap-1.5 bg-text px-2.5 py-1 text-sm text-bg underline-offset-4 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to home
@@ -95,7 +92,9 @@ export default function LoginPage() {
 
         <Card>
           <CardHeader>
-            <h1 className="display text-4xl text-text">Sign in to Prism: Interview</h1>
+            <CardTitle as="h1" className="display text-4xl">
+              Sign in to Prism: Interview
+            </CardTitle>
             <CardDescription>
               {signingUp
                 ? 'Choose an email and a password. We do not send you any emails.'
@@ -187,7 +186,7 @@ export default function LoginPage() {
             )}
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </div>
+    </LightPage>
   );
 }

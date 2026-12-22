@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rotation } from '@/lib/marketing/prism-gl';
+import { rotation } from '@/lib/prism/renderer';
 import {
   castLight,
   meetSurface,
@@ -7,7 +7,7 @@ import {
   traceRay,
   type Beam,
   type Vec3,
-} from '@/lib/marketing/prism-optics';
+} from '@/lib/prism/optics';
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 const slope = ([x, y]: ArrayLike<number> & Iterable<number>) => (Math.atan2(y, x) * 180) / Math.PI;
