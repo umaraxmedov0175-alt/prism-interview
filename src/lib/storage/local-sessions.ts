@@ -99,6 +99,23 @@ export function isDemoReport(report: Pick<StoredReport, 'modelVersion'>) {
   return report.modelVersion === DEMO_MODEL_VERSION;
 }
 
+export type PracticeKind = 'session' | 'report' | 'story' | 'plan' | 'saved_questions';
+type ChangeListener = (kind: PracticeKind, id: string, change: 'saved' | 'deleted') => void;
+let onChange: ChangeListener = () => {};
+/** Lets account sync follow every write without the pages knowing about it. */
+export function setChangeListener(listener: ChangeListener | null) {
+  onChange = listener ?? (() => {});
+}
+
+/** Only the newest interviews and reports are kept. */
+const MAX_KEPT = 50;
+
+function saveNewest(key: string, kind: PracticeKind, items: Array<{ id: string }>, savedId: string) {
+  localStorage.setItem(scopedKey(key), JSON.stringify(items.slice(0, MAX_KEPT)));
+  onChange(kind, savedId, 'saved');
+  items.slice(MAX_KEPT).forEach((item) => onChange(kind, item.id, 'deleted'));
+}
+
 const SESSIONS_KEY = 'prism_sessions_v1';
 const REPORTS_KEY = 'prism_reports_v1';
 
@@ -106,7 +123,7 @@ export function saveSession(session: StoredSession) {
   if (typeof window === 'undefined') return;
   const all = listSessions().filter((s) => s.id !== session.id);
   all.unshift(session);
-  localStorage.setItem(scopedKey(SESSIONS_KEY), JSON.stringify(all.slice(0, 50)));
+  saveNewest(SESSIONS_KEY, 'session', all, session.id);
 }
 
 export function getSession(id: string): StoredSession | null {
@@ -122,7 +139,7 @@ export function saveReport(report: StoredReport) {
   if (typeof window === 'undefined') return;
   const all = listReports().filter((r) => r.id !== report.id);
   all.unshift(report);
-  localStorage.setItem(scopedKey(REPORTS_KEY), JSON.stringify(all.slice(0, 50)));
+  saveNewest(REPORTS_KEY, 'report', all, report.id);
 }
 
 export function getReport(id: string): StoredReport | null {
@@ -183,12 +200,14 @@ export function saveStory(story: StoredStory) {
   const all = listStories().filter((s) => s.id !== story.id);
   all.unshift(story);
   localStorage.setItem(scopedKey(STORIES_KEY), JSON.stringify(all));
+  onChange('story', story.id, 'saved');
 }
 
 export function deleteStory(id: string) {
   if (typeof window === 'undefined') return;
   const all = listStories().filter((s) => s.id !== id);
   localStorage.setItem(scopedKey(STORIES_KEY), JSON.stringify(all));
+  onChange('story', id, 'deleted');
 }
 
 export function getSavedPlan(): StoredPlan | null {
@@ -209,6 +228,7 @@ export function getSavedPlan(): StoredPlan | null {
 export function savePlan(plan: StoredPlan) {
   if (typeof window === 'undefined') return;
   localStorage.setItem(scopedKey(PLAN_KEY), JSON.stringify(plan));
+  onChange('plan', 'plan', 'saved');
 }
 
 export function getSavedQuestionIds(): string[] {
@@ -223,6 +243,7 @@ export function toggleSavedQuestionId(id: string): string[] {
   const next = Array.from(current);
   if (typeof window !== 'undefined') {
     localStorage.setItem(scopedKey(SAVED_QS_KEY), JSON.stringify(next));
+    onChange('saved_questions', 'saved', 'saved');
   }
   return next;
 }
@@ -285,4 +306,50 @@ export function clearAllUserData() {
   localStorage.removeItem(scopedKey(PLAN_KEY));
   localStorage.removeItem(scopedKey(SAVED_QS_KEY));
   localStorage.removeItem(scopedKey(TARGET_KEY));
+}
+
+export interface PracticeItem {
+  kind: PracticeKind;
+  id: string;
+  data: unknown;
+}
+
+/** Everything that is synced with the account, as separate documents. */
+export function listPracticeItems(): PracticeItem[] {
+  const plan = getSavedPlan();
+  const saved = getSavedQuestionIds();
+  return [
+    ...listSessions().map((data) => ({ kind: 'session' as const, id: data.id, data })),
+    ...listReports().map((data) => ({ kind: 'report' as const, id: data.id, data })),
+    ...listStories().map((data) => ({ kind: 'story' as const, id: data.id, data })),
+    ...(plan ? [{ kind: 'plan' as const, id: 'plan', data: plan }] : []),
+    ...(saved.length > 0 ? [{ kind: 'saved_questions' as const, id: 'saved', data: saved }] : []),
+  ];
+}
+
+/** Replace the local copy with a merged one. Returns the items that were too old to keep. */
+export function replacePracticeItems(items: PracticeItem[]): PracticeItem[] {
+  const createdAt = (item: PracticeItem) =>
+    record(item.data) && typeof item.data.createdAt === 'string' ? item.data.createdAt : '';
+  const newest = (kind: PracticeKind) =>
+    items
+      .filter((item) => item.kind === kind)
+      .sort((a, b) => createdAt(b).localeCompare(createdAt(a)));
+  const write = (key: string, list: PracticeItem[]) =>
+    localStorage.setItem(scopedKey(key), JSON.stringify(list.map((item) => item.data)));
+
+  const sessions = newest('session');
+  const reports = newest('report');
+  write(SESSIONS_KEY, sessions.slice(0, MAX_KEPT));
+  write(REPORTS_KEY, reports.slice(0, MAX_KEPT));
+  write(STORIES_KEY, newest('story'));
+  for (const [key, kind] of [
+    [PLAN_KEY, 'plan'],
+    [SAVED_QS_KEY, 'saved_questions'],
+  ] as const) {
+    const item = items.find((i) => i.kind === kind);
+    if (item) localStorage.setItem(scopedKey(key), JSON.stringify(item.data));
+    else localStorage.removeItem(scopedKey(key));
+  }
+  return [...sessions.slice(MAX_KEPT), ...reports.slice(MAX_KEPT)];
 }

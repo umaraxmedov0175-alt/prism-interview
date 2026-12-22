@@ -8,8 +8,8 @@ const SECTIONS = [
     body: 'If you create an account, we store your email address and the setup answers you save: target role, level, target companies, and interview date. We also count how many AI requests you make each day so that we can apply limits.',
   },
   {
-    heading: 'What stays in your browser',
-    body: 'Your interviews, transcripts, reports, stories, and plans are stored in this browser. Other people who use the same browser profile may be able to see them. Clearing your browser data removes them.',
+    heading: 'Your practice data',
+    body: 'Your newest 50 interviews and reports, and your stories, plans, and saved questions, are kept in this browser. When you are signed in, they are also saved to your account, so you can see them on other devices. Only you can read them there through the app. Other people who use the same browser profile may be able to see the browser copy.',
   },
   {
     heading: 'What AI providers receive',
@@ -21,7 +21,7 @@ const SECTIONS = [
   },
   {
     heading: 'Your choices',
-    body: 'You can export your practice data or delete it from this browser in Settings. To delete your account and the setup answers saved with it, use the address on our contact page.',
+    body: 'In Settings you can export your practice data, delete it, or delete your whole account. Deleting your account also deletes your setup answers and saved practice data.',
   },
 ];
 

@@ -20,6 +20,6 @@ The linked project is `lakprqtnrjgrfeweqxnl`. Set `NEXT_PUBLIC_SUPABASE_URL=http
 
 In Supabase Auth URL Configuration, set Site URL to the production website and allow the exact production `/auth/callback` URL plus `http://localhost:3000/auth/callback` for local development. Configure email delivery for magic links. Google login is hidden unless `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`; turn it on only after the Supabase Google provider is configured.
 
-Onboarding writes authenticated profile settings to `profiles` using RLS. Interview history currently remains in account-specific browser storage; it is not yet synchronized to the session/report database tables.
+Onboarding writes authenticated profile settings to `profiles` using RLS. Interview history, stories, plans and saved questions are kept in account-specific browser storage and synchronized to `practice_items` (migration `0008`). Without that migration the app still works, but history stays in the browser. The older `sessions`, `reports` and `stories` tables are not used by the app.
 
-Initialization status: taxonomy and interview/report tables are installed with RLS. The profile/signup-trigger migration was declined by Supabase, so profile setup and the remaining migrations (`0003`, `0005`, `0006`, `0007`) still require completion before production readiness can be verified.
+Status on 22 December 2026: the live project has the tables from `0001`, `0002` and `0004` with RLS on and no policies. `0003`, `0005`, `0007` and `0008` still have to be applied, in that order. Without `0003`, profiles cannot be saved. `0006` creates file storage buckets, which the app does not use.

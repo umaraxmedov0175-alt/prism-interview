@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { pushChanges } from '@/lib/storage/account-sync';
 import { createClient } from '@/lib/supabase/client';
 import { supabaseConfigured } from '@/lib/supabase/config';
 
@@ -14,6 +15,7 @@ export function SignOutButton() {
   async function handleSignOut() {
     setBusy(true);
     setFailed(false);
+    await pushChanges();
     const { error } = await createClient().auth.signOut({ scope: 'local' });
     if (error) {
       setBusy(false);
