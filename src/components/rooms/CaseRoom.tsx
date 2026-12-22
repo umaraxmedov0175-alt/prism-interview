@@ -19,7 +19,8 @@ import { cn } from '@/lib/utils';
 
 export interface CaseRoomProps {
   onSnapshot?: (scratchpadText: string, revealedCount: number) => void;
-  initialCaseId?: string;
+  /** The cases of this interview. */
+  cases?: CaseStudy[];
   className?: string;
 }
 
@@ -37,7 +38,9 @@ interface CalcHistoryEntry {
  * Safe recursive-descent arithmetic parser.
  * Supports +, -, *, /, %, parentheses, unary +/-, decimals, and comma-grouped numbers.
  */
-function evaluateArithmetic(rawExpression: string): { ok: true; value: number } | { ok: false; error: string } {
+function evaluateArithmetic(
+  rawExpression: string
+): { ok: true; value: number } | { ok: false; error: string } {
   const cleaned = rawExpression.replace(/,/g, '').trim();
   if (!cleaned) {
     return { ok: false, error: 'Enter an expression such as (119.9 - 110) / 110' };
@@ -204,14 +207,11 @@ function buildFrameworkTemplate(caseStudy: CaseStudy): string {
   return `# ${caseStudy.title} (${caseStudy.type})\n\n${sections.join('\n\n')}\n\n## Recommendation & Next Steps\n- `;
 }
 
-export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps) {
-  const defaultCase =
-    CASE_LIBRARY.find((c) => c.id === initialCaseId) ?? CASE_LIBRARY[0];
-
-  const [selectedCaseId, setSelectedCaseId] = React.useState<string>(defaultCase.id);
+export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRoomProps) {
+  const [selectedCaseId, setSelectedCaseId] = React.useState<string>(cases[0].id);
   const [draftsByCase, setDraftsByCase] = React.useState<Record<string, CaseDraftState>>(() =>
     Object.fromEntries(
-      CASE_LIBRARY.map((c) => [
+      cases.map((c) => [
         c.id,
         {
           scratchpad: '',
@@ -228,8 +228,7 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
   const [calcError, setCalcError] = React.useState<string | null>(null);
   const [calcHistory, setCalcHistory] = React.useState<CalcHistoryEntry[]>([]);
 
-  const activeCase =
-    CASE_LIBRARY.find((c) => c.id === selectedCaseId) ?? CASE_LIBRARY[0];
+  const activeCase = cases.find((c) => c.id === selectedCaseId) ?? cases[0];
   const activeDraft = draftsByCase[activeCase.id] ?? {
     scratchpad: '',
     revealedCount: 0,
@@ -343,7 +342,7 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
           <div>
             <h2 className="text-base font-semibold text-text">Case Workspace</h2>
             <p className="text-xs text-text-muted">
-              Select a case, reveal exhibits progressively, and structure your synthesis.
+              Work through the case, open its exhibits when you need them, and write your structure.
             </p>
           </div>
         </div>
@@ -353,7 +352,7 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
           aria-label="Case selector"
           className="flex flex-wrap items-center gap-2"
         >
-          {CASE_LIBRARY.map((item) => {
+          {cases.map((item) => {
             const isSelected = item.id === activeCase.id;
             return (
               <button
@@ -385,7 +384,9 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Badge variant="primary">{activeCase.type}</Badge>
                 <span className="text-xs text-text-muted">
-                  Exhibits revealed: {activeDraft.revealedCount} / {activeCase.exhibits.length}
+                  {activeCase.exhibits.length > 0
+                    ? `Exhibits revealed: ${activeDraft.revealedCount} / ${activeCase.exhibits.length}`
+                    : 'No exhibits: state your own assumptions'}
                 </span>
               </div>
               <CardTitle className="pt-1 text-lg text-text">{activeCase.title}</CardTitle>
@@ -393,7 +394,12 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
             <CardContent className="space-y-4">
               <p className="text-sm leading-relaxed text-text">{activeCase.prompt}</p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div
+                className={cn(
+                  'flex flex-wrap items-center gap-2 pt-1',
+                  activeCase.exhibits.length === 0 && 'hidden'
+                )}
+              >
                 <Button
                   type="button"
                   variant="primary"
@@ -421,9 +427,7 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
 
               {showStructure && (
                 <div className="rounded-[8px] border border-border bg-bg p-3.5">
-                  <p className="mb-2 text-xs font-semibold text-text">
-                    Reference Issue Tree
-                  </p>
+                  <p className="mb-2 text-xs font-semibold text-text">Reference Issue Tree</p>
                   <ul className="space-y-1.5 text-xs text-text-muted">
                     {activeCase.referenceStructure.map((step, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
@@ -442,16 +446,20 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
 
           {/* Revealed Exhibits */}
           <div className="flex flex-col gap-3" aria-live="polite">
-            {visibleExhibits.length === 0 ? (
+            {activeCase.exhibits.length === 0 ? null : visibleExhibits.length === 0 ? (
               <div className="rounded-[12px] border border-dashed border-border bg-surface/60 p-5 text-center">
                 <p className="text-sm font-medium text-text">No exhibits revealed yet</p>
                 <p className="mt-1 text-xs text-text-muted">
-                  Outline your initial framework first, then click &ldquo;Reveal next exhibit&rdquo; to inspect data.
+                  Outline your initial framework first, then click &ldquo;Reveal next exhibit&rdquo;
+                  to inspect data.
                 </p>
               </div>
             ) : (
               visibleExhibits.map((exhibit, index) => (
-                <Card key={`${activeCase.id}-exhibit-${index}`} className="bg-surface border-border">
+                <Card
+                  key={`${activeCase.id}-exhibit-${index}`}
+                  className="bg-surface border-border"
+                >
                   <CardHeader className="pb-2 pt-4">
                     <CardTitle className="text-sm font-semibold text-text">
                       {exhibit.title}
@@ -469,9 +477,7 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
                                 rowIdx % 2 === 1 && 'bg-surface/50'
                               )}
                             >
-                              <td className="px-3 py-2 font-medium text-text-muted">
-                                {row.label}
-                              </td>
+                              <td className="px-3 py-2 font-medium text-text-muted">{row.label}</td>
                               <td className="px-3 py-2 text-right font-mono font-medium text-text">
                                 {row.value}
                               </td>
@@ -500,12 +506,7 @@ export function CaseRoom({ onSnapshot, initialCaseId, className }: CaseRoomProps
                   </CardTitle>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleInsertTemplate}
-                  >
+                  <Button type="button" variant="outline" size="sm" onClick={handleInsertTemplate}>
                     Insert outline
                   </Button>
                   <Button

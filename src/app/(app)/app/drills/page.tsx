@@ -19,6 +19,7 @@ function DrillsContent() {
   const [attemptText, setAttemptText] = useState('');
   const [previousScore, setPreviousScore] = useState<number | null>(null);
   const [result, setResult] = useState<DrillFeedbackOutput | null>(null);
+  const [demo, setDemo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -29,7 +30,7 @@ function DrillsContent() {
     if (!reportId) return;
     const report = getReport(reportId);
     const match = report?.report.perQuestion.find((pq) => pq.questionId === questionId);
-    if (match) setPreviousScore(match.score);
+    setPreviousScore(match?.score ?? null);
   }, [reportId, questionId]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -43,13 +44,13 @@ function DrillsContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           questionId: selectedQuestion.id,
-          questionText: selectedQuestion.text,
           attemptText: attemptText.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Drill grading failed');
       setResult(data.feedback);
+      setDemo(Boolean(data.demo));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to grade drill');
     } finally {
@@ -132,6 +133,11 @@ function DrillsContent() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
+            {demo && (
+              <p role="note" className="text-xs text-text-muted">
+                Demo estimate: no AI graded this answer. The score uses simple rules such as length.
+              </p>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold text-success">What improved</p>

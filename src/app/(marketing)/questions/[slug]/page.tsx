@@ -66,7 +66,7 @@ export default async function PublicQuestionDetailPage({
 
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          <Badge variant="neutral">{q.trackSlug}</Badge>
+          <Badge variant="neutral">{q.trackName}</Badge>
           <Badge variant="neutral">{q.category}</Badge>
           <Badge variant="primary">{q.difficulty}</Badge>
         </div>

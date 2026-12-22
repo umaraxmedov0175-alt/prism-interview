@@ -1,3 +1,7 @@
+import { notFound } from 'next/navigation';
+import { isAdminEmail } from '@/lib/supabase/admin-access';
+import { supabaseConfigured } from '@/lib/supabase/config';
+import { createClient } from '@/lib/supabase/server';
 import { COMPANY_GUIDES, PUBLIC_QUESTIONS } from '@/lib/content/catalog';
 import { MVP_TRACKS } from '@/lib/ai/question-bank';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +11,14 @@ export const metadata = {
   title: 'Admin',
 };
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  if (!supabaseConfigured) notFound();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!isAdminEmail(user?.email)) notFound();
+
   return (
     <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-10 sm:px-6">
       <div>

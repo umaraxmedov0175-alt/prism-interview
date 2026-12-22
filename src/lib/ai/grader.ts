@@ -1,7 +1,12 @@
+import { ZodError } from 'zod';
+import { AiProviderError } from './errors';
 import { groupAnswers } from './answer-groups';
 import { getTextClient, getTextModel } from '@/lib/ai/client';
 import { buildGraderPrompt, GRADER_PROMPT_VERSION } from '@/lib/ai/prompts/grader';
 import { MVP_TRACKS, type SeedQuestion } from '@/lib/ai/question-bank';
+import { parseModelJson } from '@/lib/ai/parse-json';
+import { AiReportSchema, type AiReport } from '@/lib/ai/schemas/ai-report';
+import { DEMO_MODEL_VERSION } from '@/lib/ai/demo';
 import { ReportSchema, type ReportOutput } from '@/lib/ai/schemas/report';
 import { computeDeliveryMetrics, type TranscriptTurnInput } from '@/lib/metrics/delivery';
 
@@ -18,6 +23,111 @@ export interface GradeSessionResult {
   deliveryMetrics: ReturnType<typeof computeDeliveryMetrics>;
   modelVersion: string;
   promptVersion: string;
+}
+
+export function scoreRubric(scores: Array<{ score: number; weight: number }>): {
+  overallScore: number;
+  hireSignal: ReportOutput['hireSignal'];
+} {
+  const totalWeight = scores.reduce((sum, r) => sum + r.weight, 0) || 1;
+  const overallScore = Math.round(
+    (scores.reduce((sum, r) => sum + (r.score / 5) * r.weight, 0) / totalWeight) * 100
+  );
+  const hireSignal =
+    overallScore >= 85
+      ? 'Strong yes'
+      : overallScore >= 72
+        ? 'Yes'
+        : overallScore >= 60
+          ? 'Lean yes'
+          : overallScore >= 45
+            ? 'Lean no'
+            : overallScore >= 30
+              ? 'No'
+              : 'Strong no';
+  return { overallScore, hireSignal };
+}
+
+function coveredKeywords(jobDescription: string | undefined, answerText: string): string[] {
+  const spoken = new Set(answerText.toLowerCase().split(/\W+/));
+  const words = (jobDescription ?? '').toLowerCase().split(/\W+/);
+  return [...new Set(words)].filter((w) => w.length > 4 && spoken.has(w)).slice(0, 6);
+}
+
+const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** Combine the model's judgement with facts we already hold. */
+export function assembleReport(input: GradeSessionInput, ai: AiReport): ReportOutput {
+  const track = MVP_TRACKS.find((t) => t.slug === input.trackSlug) ?? MVP_TRACKS[0];
+  const userText = input.turns
+    .filter((t) => t.speaker === 'user')
+    .map((t) => t.text)
+    .join('\n');
+  const spoken = normalize(userText);
+
+  const rubricScores = track.rubric.map((dim) => {
+    const match = ai.rubricScores.find((r) => normalize(r.dimension) === normalize(dim.name));
+    if (!match) throw new Error(`rubricScores is missing the dimension "${dim.name}"`);
+    const quote = normalize(match.evidenceQuote);
+    return {
+      dimension: dim.name,
+      weight: dim.weight,
+      score: match.score,
+      evidenceQuote:
+        quote && spoken.includes(quote) ? match.evidenceQuote : 'No direct quote from your answers',
+    };
+  });
+
+  const grouped = groupAnswers(input.questionPlan, input.turns);
+  const perQuestion = input.questionPlan.map((q) => {
+    const match = ai.perQuestion.find((p) => p.questionId === q.id);
+    if (!match) throw new Error(`perQuestion is missing the questionId "${q.id}"`);
+    const cited = [...new Set(match.answerTurns)]
+      .sort((a, b) => a - b)
+      .map((i) => input.turns[i])
+      .filter((t) => t?.speaker === 'user')
+      .map((t) => t.text);
+    const answers = cited.length > 0 ? cited : (grouped.get(q.id) ?? []);
+    return {
+      questionId: q.id,
+      questionText: q.text,
+      userTranscript: answers.join('\n\n') || '(No response recorded)',
+      score: answers.length > 0 ? match.score : 1,
+      whatWorked: match.whatWorked,
+      whatWasMissing: match.whatWasMissing,
+      improvedStructureOutline:
+        match.improvedStructureOutline.length > 0
+          ? match.improvedStructureOutline
+          : ['[add your own detail]'],
+    };
+  });
+
+  const planIds = new Set(input.questionPlan.map((q) => q.id));
+  return ReportSchema.parse({
+    ...scoreRubric(rubricScores),
+    rubricScores,
+    perQuestion,
+    contentMetrics: {
+      ...ai.contentMetrics,
+      roleKeywordsCovered: coveredKeywords(input.jobDescription, userText),
+    },
+    topFixes: ai.topFixes.map((fix, i) => ({
+      rank: i + 1,
+      title: fix.title,
+      reason: fix.reason,
+      questionId: planIds.has(fix.questionId) ? fix.questionId : input.questionPlan[0].id,
+    })),
+  });
+}
+
+function describeError(err: unknown): string {
+  if (err instanceof ZodError) {
+    return err.issues
+      .slice(0, 5)
+      .map((i) => `${i.path.join('.')}: ${i.message}`)
+      .join('; ');
+  }
+  return err instanceof SyntaxError ? 'it was not valid JSON' : err instanceof Error ? err.message : 'unknown';
 }
 
 function buildFallbackReport(
@@ -52,20 +162,7 @@ function buildFallbackReport(
     };
   });
 
-  const weighted = rubricScores.reduce((acc, r) => acc + (r.score / 5) * r.weight, 0);
-  const overallScore = Math.round(weighted);
-  const hireSignal =
-    overallScore >= 85
-      ? 'Strong yes'
-      : overallScore >= 72
-        ? 'Yes'
-        : overallScore >= 60
-          ? 'Lean yes'
-          : overallScore >= 45
-            ? 'Lean no'
-            : overallScore >= 30
-              ? 'No'
-              : 'Strong no';
+  const { overallScore, hireSignal } = scoreRubric(rubricScores);
 
   const answers = groupAnswers(input.questionPlan, input.turns);
   const perQuestion = input.questionPlan.map((q) => {
@@ -77,8 +174,8 @@ function buildFallbackReport(
       userTranscript: transcript || '(No response recorded)',
       score: qScore,
       whatWorked: transcript
-        ? ['Directly addressed the prompt with a concrete situation.']
-        : ['Question was presented in the session plan.'],
+        ? ['You gave an answer to this question.']
+        : ['This question was not answered.'],
       whatWasMissing: [
         ...(/\d+/.test(transcript) ? [] : ['Include specific numbers or metrics to prove the outcome.']),
         'Clarify your exact individual action vs. the team.',
@@ -99,12 +196,7 @@ function buildFallbackReport(
     perQuestion,
     contentMetrics: {
       starCompletenessPct: Math.min(100, Math.round((overallScore / 100) * 95)),
-      roleKeywordsCovered: input.jobDescription
-        ? input.jobDescription
-            .split(/\W+/)
-            .filter((w) => w.length > 4 && combinedText.toLowerCase().includes(w.toLowerCase()))
-            .slice(0, 6)
-        : [],
+      roleKeywordsCovered: coveredKeywords(input.jobDescription, combinedText),
       specificityRating: hasNumbers ? 'high' : wordCount > 60 ? 'medium' : 'low',
     },
     topFixes: [
@@ -135,47 +227,40 @@ export async function gradeSession(input: GradeSessionInput): Promise<GradeSessi
     return {
       report: buildFallbackReport(input, deliveryMetrics),
       deliveryMetrics,
-      modelVersion: 'local-deterministic-v1',
+      modelVersion: DEMO_MODEL_VERSION,
       promptVersion: GRADER_PROMPT_VERSION,
     };
   }
 
   const model = getTextModel();
-  const prompt = buildGraderPrompt({
-    trackName: track.name,
-    level: input.level,
-    rubricJson: JSON.stringify(track.rubric),
-    jobDescription: input.jobDescription,
-    questionPlanJson: JSON.stringify(input.questionPlan),
-    transcriptJson: JSON.stringify(input.turns),
-    deliveryMetricsJson: JSON.stringify(deliveryMetrics),
-  });
+  let previousError: string | undefined;
 
-  let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await ai.models.generateContent({
+      model,
+      contents: buildGraderPrompt({
+        trackName: track.name,
+        level: input.level,
+        rubric: track.rubric,
+        jobDescription: input.jobDescription,
+        questionPlan: input.questionPlan,
+        turns: input.turns,
+        deliveryMetricsJson: JSON.stringify(deliveryMetrics),
+        previousError,
+      }),
+      config: { responseMimeType: 'application/json', temperature: 0.2 },
+    });
     try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      });
-      const raw = response.text ?? '';
-      const parsed = ReportSchema.parse(JSON.parse(raw));
-      return {
-        report: parsed,
-        deliveryMetrics,
-        modelVersion: model,
-        promptVersion: GRADER_PROMPT_VERSION,
-      };
+      const report = assembleReport(input, AiReportSchema.parse(parseModelJson(response.text)));
+      return { report, deliveryMetrics, modelVersion: model, promptVersion: GRADER_PROMPT_VERSION };
     } catch (err) {
-      lastError = err;
+      previousError = describeError(err);
+      console.error(`Grader reply rejected (attempt ${attempt + 1}): ${previousError}`);
     }
   }
 
-  throw new Error(
-    `Grader failed after 2 attempts: ${lastError instanceof Error ? lastError.message : 'Invalid JSON'}`
+  throw new AiProviderError(
+    'The AI could not produce a valid report. Your interview is saved, so please try again.',
+    502
   );
 }

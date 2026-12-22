@@ -13,6 +13,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [linkSession, setLinkSession] = useState<{
+    access_token: string;
+    refresh_token: string;
+    email: string;
+  } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -22,31 +27,46 @@ export default function LoginPage() {
       setErrorMsg(err);
     }
 
-    // Handle implicit hash tokens (#access_token=...&refresh_token=...) if Supabase sends them
-    if (window.location.hash && window.location.hash.includes('access_token=')) {
-      const hashParams = new URLSearchParams(window.location.hash.slice(1));
-      const accessToken = hashParams.get('access_token');
-      const refreshToken = hashParams.get('refresh_token');
-      if (accessToken && refreshToken) {
-        setStatus('loading');
-        const supabase = createClient();
-        void supabase.auth
-          .setSession({ access_token: accessToken, refresh_token: refreshToken })
-          .then(({ error }) => {
-            if (error) {
-              setStatus('error');
-              setErrorMsg(error.message);
-            } else {
-              window.location.href = safeReturnPath(params.get('next'));
-            }
-          });
-      }
+    // Some Supabase links put the session in the address (#access_token=...). Anyone can make
+    // such a link, so ask first: otherwise it could sign people in to somebody else's account.
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const access_token = hashParams.get('access_token');
+    const refresh_token = hashParams.get('refresh_token');
+    if (access_token && refresh_token) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      void createClient()
+        .auth.getUser(access_token)
+        .then(({ data, error }) => {
+          if (error || !data.user?.email) {
+            setStatus('error');
+            setErrorMsg('This sign-in link is not valid anymore. Please request a new one.');
+          } else {
+            setLinkSession({ access_token, refresh_token, email: data.user.email });
+          }
+        });
     }
   }, []);
 
+  async function handleLinkSession() {
+    if (!linkSession) return;
+    setStatus('loading');
+    const { access_token, refresh_token } = linkSession;
+    const { error } = await createClient().auth.setSession({ access_token, refresh_token });
+    if (error) {
+      setLinkSession(null);
+      setStatus('error');
+      setErrorMsg(error.message);
+      return;
+    }
+    window.location.href = safeReturnPath(new URLSearchParams(window.location.search).get('next'));
+  }
+
   function callbackUrl() {
     const url = new URL('/auth/callback', window.location.origin);
-    url.searchParams.set('next', safeReturnPath(new URLSearchParams(window.location.search).get('next')));
+    url.searchParams.set(
+      'next',
+      safeReturnPath(new URLSearchParams(window.location.search).get('next'))
+    );
     return url.toString();
   }
 
@@ -108,24 +128,36 @@ export default function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
+            {linkSession && (
+              <div className="space-y-3 rounded-[8px] border border-border bg-surface p-4 text-sm text-text">
+                <p>
+                  This link signs you in as{' '}
+                  <span className="font-mono font-medium">{linkSession.email}</span>. Continue only
+                  if this is your email address.
+                </p>
+                <Button type="button" onClick={handleLinkSession} disabled={status === 'loading'}>
+                  Continue as {linkSession.email}
+                </Button>
+              </div>
+            )}
+
             {process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
               <>
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full"
-              onClick={handleGoogleLogin}
-              disabled={status === 'loading'}
-            >
-              Continue with Google
-            </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={handleGoogleLogin}
+                  disabled={status === 'loading'}
+                >
+                  Continue with Google
+                </Button>
 
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-border" />
-              <span className="mx-3 shrink text-xs text-text-muted">or</span>
-              <div className="flex-grow border-t border-border" />
-            </div>
-
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-border" />
+                  <span className="mx-3 shrink text-xs text-text-muted">or</span>
+                  <div className="flex-grow border-t border-border" />
+                </div>
               </>
             )}
 

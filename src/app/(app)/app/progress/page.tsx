@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { listReports, type StoredReport } from '@/lib/storage/local-sessions';
+import { isDemoReport, listReports, type StoredReport } from '@/lib/storage/local-sessions';
 
 export default function ProgressPage() {
   const [reports, setReports] = useState<StoredReport[]>([]);
@@ -22,12 +22,9 @@ export default function ProgressPage() {
     recent5.length > 0
       ? Math.round(recent5.reduce((s, r) => s + r.report.overallScore, 0) / recent5.length)
       : 0;
+  const paces = recent5.flatMap((r) => r.deliveryMetrics.wordsPerMinute ?? []);
   const avgWpm =
-    recent5.length > 0
-      ? Math.round(
-          recent5.reduce((s, r) => s + r.deliveryMetrics.wordsPerMinute, 0) / recent5.length
-        )
-      : 0;
+    paces.length > 0 ? Math.round(paces.reduce((sum, wpm) => sum + wpm, 0) / paces.length) : null;
   const avgFiller =
     recent5.length > 0
       ? (
@@ -46,7 +43,7 @@ export default function ProgressPage() {
 
       <div className="grid gap-4 sm:grid-cols-4">
         <MetricTile label="Readiness (last 5)" value={recent5.length ? `${avgScore}/100` : '—'} />
-        <MetricTile label="Avg Pace" value={recent5.length ? `${avgWpm} WPM` : '—'} target="130–160" />
+        <MetricTile label="Avg Pace" value={avgWpm !== null ? `${avgWpm} WPM` : '—'} target="130–160" />
         <MetricTile label="Avg Fillers" value={recent5.length ? `${avgFiller}%` : '—'} target="< 3%" />
         <MetricTile label="Total Sessions" value={reports.length} target="3 / week" />
       </div>
@@ -90,7 +87,7 @@ export default function ProgressPage() {
                     <td className="py-2.5 pr-4 font-mono">{r.report.overallScore}</td>
                     <td className="py-2.5 pr-4">
                       <Badge variant={r.report.overallScore >= 70 ? 'success' : 'warning'}>
-                        {r.report.hireSignal}
+                        {isDemoReport(r) ? 'Demo estimate' : r.report.hireSignal}
                       </Badge>
                     </td>
                     <td className="py-2.5 text-xs text-text-muted">

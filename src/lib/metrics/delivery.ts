@@ -1,13 +1,18 @@
+import { countWords, withoutSnapshots } from '@/lib/interview/room';
+
 export interface TranscriptTurnInput {
   speaker: 'ai' | 'user';
   text: string;
   startMs: number;
   endMs: number;
+  /** Present only for answers given by voice. Typed answers have no speaking pace. */
+  speech?: { ms: number; words: number };
   wordTimestamps?: Array<{ word: string; startMs: number; endMs: number }>;
 }
 
 export interface DeliveryMetrics {
-  wordsPerMinute: number;
+  /** Null when nothing was spoken. */
+  wordsPerMinute: number | null;
   totalUserWords: number;
   fillerCount: number;
   fillerPercentage: number;
@@ -16,8 +21,8 @@ export interface DeliveryMetrics {
   hedgingBreakdown: Record<string, number>;
   longPauseCount: number;
   longestPauseMs: number;
-  avgAnswerLengthSec: number;
-  talkToListenRatio: number;
+  /** Null when nothing was spoken. */
+  avgAnswerLengthSec: number | null;
   iCount: number;
   weCount: number;
 }
@@ -32,12 +37,13 @@ function countOccurrences(text: string, phrase: string): number {
 }
 
 export function computeDeliveryMetrics(turns: TranscriptTurnInput[]): DeliveryMetrics {
-  const userTurns = turns.filter((t) => t.speaker === 'user' && t.text.trim().length > 0);
-  const aiTurns = turns.filter((t) => t.speaker === 'ai' && t.text.trim().length > 0);
+  const userTurns = turns
+    .filter((t) => t.speaker === 'user')
+    .map((t) => ({ ...t, text: withoutSnapshots(t.text) }))
+    .filter((t) => t.text.length > 0);
+  const spoken = userTurns.flatMap((t) => (t.speech && t.speech.words > 0 ? [t.speech] : []));
 
   let totalUserWords = 0;
-  let totalUserMs = 0;
-  let totalAiMs = 0;
 
   const fillerBreakdown: Record<string, number> = {};
   const hedgingBreakdown: Record<string, number> = {};
@@ -48,15 +54,8 @@ export function computeDeliveryMetrics(turns: TranscriptTurnInput[]): DeliveryMe
   let iCount = 0;
   let weCount = 0;
 
-  for (const turn of aiTurns) {
-    totalAiMs += Math.max(0, turn.endMs - turn.startMs);
-  }
-
   for (const turn of userTurns) {
-    const words = turn.text.trim().split(/\s+/).filter(Boolean);
-    totalUserWords += words.length;
-    const durationMs = Math.max(1000, turn.endMs - turn.startMs);
-    totalUserMs += durationMs;
+    totalUserWords += countWords(turn.text);
 
     const lower = turn.text.toLowerCase();
 
@@ -96,15 +95,13 @@ export function computeDeliveryMetrics(turns: TranscriptTurnInput[]): DeliveryMe
     }
   }
 
-  const userMinutes = totalUserMs / 60000;
-  const wordsPerMinute = userMinutes > 0 ? Math.round(totalUserWords / userMinutes) : 0;
+  const spokenMs = spoken.reduce((sum, s) => sum + Math.max(1000, s.ms), 0);
+  const spokenWords = spoken.reduce((sum, s) => sum + s.words, 0);
+  const wordsPerMinute = spokenMs > 0 ? Math.round(spokenWords / (spokenMs / 60000)) : null;
   const fillerPercentage =
     totalUserWords > 0 ? Number(((fillerCount / totalUserWords) * 100).toFixed(1)) : 0;
   const avgAnswerLengthSec =
-    userTurns.length > 0 ? Math.round(totalUserMs / 1000 / userTurns.length) : 0;
-  const totalSpeakingMs = totalUserMs + totalAiMs;
-  const talkToListenRatio =
-    totalSpeakingMs > 0 ? Math.round((totalUserMs / totalSpeakingMs) * 100) : 0;
+    spoken.length > 0 ? Math.round(spokenMs / 1000 / spoken.length) : null;
 
   return {
     wordsPerMinute,
@@ -117,7 +114,6 @@ export function computeDeliveryMetrics(turns: TranscriptTurnInput[]): DeliveryMe
     longPauseCount,
     longestPauseMs,
     avgAnswerLengthSec,
-    talkToListenRatio,
     iCount,
     weCount,
   };

@@ -1,15 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {
-  CheckCircle2,
-  Code2,
-  Lightbulb,
-  Play,
-  RotateCcw,
-  Save,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, Code2, Lightbulb, Play, RotateCcw, Save, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CODING_PROBLEMS, type CodingProblem, type CodingTestCase } from '@/lib/ai/coding-problems';
@@ -38,37 +30,13 @@ function runInWorkerWithTimeout(
   timeoutMs: number
 ): Promise<{ actual: string; error?: string }> {
   return new Promise((resolve) => {
-    if (typeof Worker === 'undefined' || typeof Blob === 'undefined') {
-      try {
-        const fn = new Function(`${code}\nreturn (${test.fnCall});`);
-        const raw = fn();
-        resolve({ actual: raw === undefined ? 'undefined' : String(raw) });
-      } catch (err) {
-        resolve({
-          actual: '',
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-      return;
-    }
-
+    // The code is the worker's own script, so the page does not need to allow eval.
     const workerScript = `
-      self.onmessage = function(e) {
-        const { code, fnCall } = e.data;
-        try {
-          const fn = new Function(code + "\\nreturn (" + fnCall + ");");
-          const result = fn();
-          self.postMessage({
-            ok: true,
-            actual: result === undefined ? "undefined" : String(result)
-          });
-        } catch (err) {
-          self.postMessage({
-            ok: false,
-            error: err && err.message ? err.message : String(err)
-          });
-        }
-      };
+      const result = (function () {
+        ${code}
+        return (${test.fnCall});
+      })();
+      self.postMessage(result === undefined ? 'undefined' : String(result));
     `;
 
     const blob = new Blob([workerScript], { type: 'application/javascript' });
@@ -91,27 +59,22 @@ function runInWorkerWithTimeout(
       });
     }, timeoutMs);
 
-    worker.onmessage = (event: MessageEvent<{ ok: boolean; actual?: string; error?: string }>) => {
+    worker.onmessage = (event: MessageEvent<string>) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       cleanup();
-      if (event.data.ok) {
-        resolve({ actual: event.data.actual ?? '' });
-      } else {
-        resolve({ actual: '', error: event.data.error ?? 'Runtime error' });
-      }
+      resolve({ actual: event.data });
     };
 
     worker.onerror = (event) => {
+      event.preventDefault();
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       cleanup();
       resolve({ actual: '', error: event.message || 'Syntax or runtime error' });
     };
-
-    worker.postMessage({ code, fnCall: test.fnCall });
   });
 }
 

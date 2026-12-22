@@ -6,8 +6,7 @@ interface ScoreRingProps {
 }
 
 export function ScoreRing({ score, hireSignal }: ScoreRingProps) {
-  const variant =
-    score >= 70 ? 'success' : score >= 50 ? 'warning' : 'danger';
+  const variant = score >= 70 ? 'success' : score >= 50 ? 'warning' : 'danger';
 
   return (
     <div className="flex items-center gap-4">

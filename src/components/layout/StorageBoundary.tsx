@@ -1,18 +1,46 @@
- 'use client';
+'use client';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { PageSkeleton } from '@/components/states/PageSkeleton';
+import { startAccountSync, stopAccountSync } from '@/lib/storage/account-sync';
 import { setStorageScope } from '@/lib/storage/local-sessions';
+import { createClient } from '@/lib/supabase/client';
+import { supabaseConfigured } from '@/lib/supabase/config';
 
-export function StorageBoundary({ scope, children }: {scope: string | null; children: React.ReactNode}) {
+export function StorageBoundary({
+  scope,
+  children,
+}: {
+  scope: string | null;
+  children: React.ReactNode;
+}) {
   const [allowed, setAllowed] = useState(true);
+  // Pages read the browser copy once, so they wait until the account's history is in it.
+  const [ready, setReady] = useState(!supabaseConfigured);
   const router = useRouter();
   setStorageScope(allowed ? scope : null);
+
   useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
+    if (!supabaseConfigured || !scope) return;
+    let active = true;
+    void startAccountSync(scope).then(() => {
+      if (active) setReady(true);
+    });
+    return () => {
+      active = false;
+      stopAccountSync();
+    };
+  }, [scope]);
+
+  useEffect(() => {
+    if (!supabaseConfigured) return;
     const client = createClient();
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((_event, session) => {
       if ((session?.user.id ?? null) !== scope) {
+        stopAccountSync();
         setStorageScope(null);
         setAllowed(false);
         router.refresh();
@@ -20,5 +48,7 @@ export function StorageBoundary({ scope, children }: {scope: string | null; chil
     });
     return () => subscription.unsubscribe();
   }, [scope, router]);
-  return allowed && scope ? children : null;
+
+  if (!allowed || !scope) return null;
+  return ready ? children : <PageSkeleton />;
 }

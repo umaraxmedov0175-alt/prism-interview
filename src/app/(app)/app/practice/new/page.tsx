@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { MVP_TRACKS } from '@/lib/ai/question-bank';
-import { saveSession } from '@/lib/storage/local-sessions';
+import { questionCount } from '@/lib/ai/question-planner';
+import { listRecentQuestionIds, saveSession } from '@/lib/storage/local-sessions';
+import { loadPracticeTarget } from '@/lib/storage/practice-target';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -21,6 +24,27 @@ export default function NewPracticePage() {
   const [persona, setPersona] = useState<'friendly' | 'neutral' | 'skeptical'>('neutral');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const editedRef = useRef(false);
+
+  useEffect(() => {
+    void loadPracticeTarget().then((target) => {
+      if (!target || editedRef.current) return;
+      setRole(target.targetRole);
+      setLevel(target.level);
+      setCompanyName(target.companies[0] ?? '');
+    });
+  }, []);
+
+  // Two minutes per answer is too short for coding, design and case questions.
+  const oneWayAvailable = trackSlug === 'behavioral' || trackSlug === 'general-hr';
+
+  function handleTrackChange(next: string) {
+    setTrackSlug(next);
+    if (next !== 'behavioral' && next !== 'general-hr' && formatSlug === 'one-way-recorded') {
+      setFormatSlug('one-on-one-video');
+    }
+  }
 
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
@@ -40,6 +64,7 @@ export default function NewPracticePage() {
           durationMinutes,
           difficulty,
           persona,
+          recentQuestionIds: listRecentQuestionIds(),
           interviewLanguage: 'en',
         }),
       });
@@ -63,16 +88,21 @@ export default function NewPracticePage() {
       <div>
         <h1 className="text-2xl font-semibold text-text">New Mock Interview</h1>
         <p className="text-sm text-text-muted">
-          Configure your track, seniority, and persona. Your session starts immediately.
+          Choose what to practice. Your role and level come from{' '}
+          <Link href="/onboarding" className="text-primary underline">
+            your practice target
+          </Link>
+          .
         </p>
       </div>
 
-      <form onSubmit={handleStart}>
+      <form onSubmit={handleStart} onChange={() => (editedRef.current = true)}>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Session Setup</CardTitle>
             <CardDescription>
-              Every session builds a tailored question plan and grades against a published rubric.
+              Each interview picks questions you have not had recently and grades them with a fixed
+              rubric.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -84,7 +114,7 @@ export default function NewPracticePage() {
                 <select
                   id="track"
                   value={trackSlug}
-                  onChange={(e) => setTrackSlug(e.target.value)}
+                  onChange={(e) => handleTrackChange(e.target.value)}
                   className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
                 >
                   {MVP_TRACKS.map((t) => (
@@ -104,11 +134,13 @@ export default function NewPracticePage() {
                   onChange={(e) => setFormatSlug(e.target.value)}
                   className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
                 >
-                  <option value="one-on-one-video">One-on-One Video</option>
-                  <option value="live-technical">Live Technical (Code / Whiteboard)</option>
-                  <option value="case-interview">Case Interview</option>
-                  <option value="panel">Panel (3 Interviewers)</option>
-                  <option value="one-way-recorded">One-way Recorded (30s prep / 2m answer)</option>
+                  <option value="one-on-one-video">One interviewer</option>
+                  <option value="panel">Panel (3 interviewers)</option>
+                  {oneWayAvailable && (
+                    <option value="one-way-recorded">
+                      One-way (30s to think, 2 min to answer)
+                    </option>
+                  )}
                 </select>
               </div>
             </div>
@@ -158,9 +190,14 @@ export default function NewPracticePage() {
                   onChange={(e) => setDurationMinutes(Number(e.target.value))}
                   className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
                 >
-                  <option value={10}>10 min (3 questions)</option>
-                  <option value={20}>20 min (4 questions)</option>
-                  <option value={30}>30 min (5 questions)</option>
+                  {[10, 20, 30].map((minutes) => {
+                    const count = questionCount(trackSlug, minutes);
+                    return (
+                      <option key={minutes} value={minutes}>
+                        {minutes} min ({count} {count === 1 ? 'question' : 'questions'})
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <div className="space-y-2">
@@ -221,7 +258,7 @@ export default function NewPracticePage() {
                 rows={3}
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste key responsibilities to tailor questions and keyword matching..."
+                placeholder="Paste the main responsibilities to get questions that fit the job..."
                 className="w-full rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
               />
             </div>

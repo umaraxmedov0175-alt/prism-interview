@@ -89,6 +89,36 @@ function normalizeBox(start: Point, end: Point): { x: number; y: number; width: 
   return { x, y, width, height };
 }
 
+/** Describe the drawing in words, because the interviewer reads text. */
+export function describeDiagram(elements: WhiteboardElement[]): string {
+  const boxes = elements.filter((el): el is BoxElement => el.type === 'box');
+  const boxAt = (p: Point) => {
+    const near = boxes
+      .map((b) => ({
+        b,
+        d: Math.hypot(
+          Math.max(b.x - p.x, 0, p.x - (b.x + b.width)),
+          Math.max(b.y - p.y, 0, p.y - (b.y + b.height))
+        ),
+      }))
+      .sort((m, n) => m.d - n.d)[0];
+    return near && near.d <= 40 ? near.b : null;
+  };
+  const links = elements.flatMap((el) => {
+    if (el.type !== 'arrow') return [];
+    const from = boxAt({ x: el.x1, y: el.y1 });
+    const to = boxAt({ x: el.x2, y: el.y2 });
+    return from && to && from !== to ? [`${from.label} -> ${to.label}`] : [];
+  });
+  return [
+    boxes.length > 0 &&
+      `Diagram components: ${boxes.map((b) => `${b.label} (${b.kind === 'db' ? 'database' : 'service'})`).join(', ')}`,
+    links.length > 0 && `Diagram connections: ${links.join('; ')}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function WhiteboardRoom({
   onSnapshot,
   initialPhase = 'Requirements',
@@ -256,7 +286,10 @@ export function WhiteboardRoom({
   };
 
   const handleCaptureSnapshot = () => {
-    onSnapshot?.(summaryText, currentPhase);
+    onSnapshot?.(
+      [summaryText.trim(), describeDiagram(elements)].filter(Boolean).join('\n'),
+      currentPhase
+    );
     setSnapshotSaved(true);
     if (snapshotTimerRef.current) {
       clearTimeout(snapshotTimerRef.current);

@@ -5,7 +5,9 @@ test.describe('Phase 3 — Content, Story Bank, Progress, and Plan', () => {
     page,
   }) => {
     await page.goto('/questions/beh-1');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('disagreed with a teammate');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      'disagreed with a teammate'
+    );
     const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
     expect(jsonLd).toContain('FAQPage');
 

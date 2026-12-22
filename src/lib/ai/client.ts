@@ -18,10 +18,6 @@ export function getTextModel(): string {
     : process.env.GEMINI_TEXT_MODEL || 'gemini-4-hydrogen';
 }
 
-export function getLiveModel(): string {
-  return process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live';
-}
-
 // Prefer Groq for text when configured; retain Gemini for existing deployments.
 export function getTextClient() {
   if (process.env.GROQ_API_KEY) return createGroqClient(process.env.GROQ_API_KEY);

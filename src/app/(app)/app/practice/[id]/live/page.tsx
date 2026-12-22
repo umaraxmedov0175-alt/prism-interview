@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
+import { Mic, MicOff, RotateCcw, Send, Volume2, VolumeX } from 'lucide-react';
 import { InterviewerOrb } from '@/components/interview/InterviewerOrb';
 import { LiveCaption } from '@/components/interview/LiveCaption';
-import { RecordingBadge } from '@/components/interview/RecordingBadge';
+import { MicBadge } from '@/components/interview/MicBadge';
 import { SessionTimer } from '@/components/interview/SessionTimer';
 import { TranscriptLine } from '@/components/interview/TranscriptLine';
 import { CaseRoom } from '@/components/rooms/CaseRoom';
@@ -16,277 +16,291 @@ import { PageSkeleton } from '@/components/states/PageSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { casesForQuestions } from '@/lib/ai/cases';
+import {
+  cleanReply,
+  isClosingReply,
+  ONE_WAY_ANSWER_SEC,
+  ONE_WAY_PREP_SEC,
+  PANEL,
+  splitPanelSpeaker,
+  withSnapshot,
+} from '@/lib/interview/room';
+import { useSpeechInput } from '@/lib/interview/use-speech-input';
 import {
   getSession,
   saveReport,
   saveSession,
   type StoredSession,
+  type StoredTurn,
 } from '@/lib/storage/local-sessions';
 
-interface SpeechRecognitionAlternativeLike {
-  transcript: string;
-}
-interface SpeechRecognitionResultLike {
-  isFinal: boolean;
-  0: SpeechRecognitionAlternativeLike;
-}
-interface SpeechRecognitionEventLike {
-  results: ArrayLike<SpeechRecognitionResultLike>;
-}
-interface SpeechRecognitionLike {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
+type OneWayStage = { phase: 'prep' | 'answer'; endsAtMs: number };
 
 export default function LiveInterviewPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [session, setSession] = useState<StoredSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [turns, setTurns] = useState<
-    Array<{ speaker: 'ai' | 'user'; text: string; startMs: number; endMs: number }>
-  >([]);
+  const [turns, setTurns] = useState<StoredTurn[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [aiSpeaking, setAiSpeaking] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [paused, setPaused] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [captionsVisible, setCaptionsVisible] = useState(true);
   const [ttsEnabled, setTtsEnabled] = useState(true);
-  const [micActive, setMicActive] = useState(false);
-  const [recording, setRecording] = useState(false);
+  const [stage, setStage] = useState<OneWayStage | null>(null);
   const [error, setError] = useState('');
 
-  const startTimeRef = useRef<number>(Date.now());
-  const turnStartRef = useRef<number>(Date.now());
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // Interview clock: time before the last (re)start, plus time since then.
+  const clockRef = useRef<{ base: number; since: number | null }>({ base: 0, since: null });
+  const turnStartRef = useRef(0);
+  // Timer ticks can run before React re-renders, so they read the stage from here.
+  const stageRef = useRef<OneWayStage | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+
+  const interruptAiSpeech = useCallback(() => {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setAiSpeaking(false);
+  }, []);
+
+  const speech = useSpeechInput({
+    onText: setInput,
+    onSpeechStart: interruptAiSpeech,
+    onError: setError,
+  });
+
+  const isOneWay = session?.formatSlug === 'one-way-recorded';
+  const lastTurn = turns[turns.length - 1];
+  // The interviewer still owes a reply, for example after an error or a reload.
+  const replyMissing = !streaming && !finished && !loading && lastTurn?.speaker !== 'ai';
+  const canAnswer =
+    !paused && !streaming && !ending && !finished && !replyMissing && stage?.phase !== 'prep';
+
+  function clockMs() {
+    const { base, since } = clockRef.current;
+    return base + (since === null ? 0 : Date.now() - since);
+  }
+
+  function changeStage(next: OneWayStage | null) {
+    stageRef.current = next;
+    setStage(next);
+  }
+
+  function persist(active: StoredSession, nextTurns: StoredTurn[], done = false) {
+    saveSession({ ...active, turns: nextTurns, elapsedMs: clockMs(), finished: done });
+  }
 
   useEffect(() => {
     const loaded = getSession(params.id);
     setSession(loaded);
-
     if (loaded) {
+      clockRef.current = { base: loaded.elapsedMs ?? 0, since: Date.now() };
+      setElapsedSec(Math.floor((loaded.elapsedMs ?? 0) / 1000));
+      turnStartRef.current = clockMs();
       setTurns(loaded.turns);
-      if (loaded.turns.length === 0) {
-        void requestAiReply(loaded, []);
-      }
+      setFinished(Boolean(loaded.finished));
+      if (loaded.turns.length === 0) void requestAiReply(loaded, []);
+      else if (!loaded.finished) beginOneWayStage(loaded, loaded.turns);
     }
     setLoading(false);
 
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      recognitionRef.current?.stop();
+      requestRef.current?.abort();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id]);
 
-  useEffect(() => {
-    if (paused) return;
-    const timer = setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [paused]);
+  function beginOneWayStage(active: StoredSession, currentTurns: StoredTurn[]) {
+    if (active.formatSlug !== 'one-way-recorded') return;
+    if (currentTurns[currentTurns.length - 1]?.speaker !== 'ai') return;
+    changeStage({ phase: 'prep', endsAtMs: clockMs() + ONE_WAY_PREP_SEC * 1000 });
+  }
 
-  function speakText(text: string) {
-    if (!ttsEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  function startAnswerStage() {
+    turnStartRef.current = clockMs();
+    changeStage({ phase: 'answer', endsAtMs: clockMs() + ONE_WAY_ANSWER_SEC * 1000 });
+  }
+
+  function handleTick() {
+    setElapsedSec(Math.floor(clockMs() / 1000));
+    const current = stageRef.current;
+    if (!current || clockMs() < current.endsAtMs) return;
+    if (current.phase === 'prep') startAnswerStage();
+    else void submitAnswer();
+  }
+  const tickRef = useRef(handleTick);
+  useEffect(() => {
+    tickRef.current = handleTick;
+  });
+
+  useEffect(() => {
+    if (paused || finished) return;
+    const timer = setInterval(() => tickRef.current(), 1000);
+    return () => clearInterval(timer);
+  }, [paused, finished]);
+
+  function handleTogglePause() {
+    if (paused) {
+      clockRef.current.since = Date.now();
+    } else {
+      clockRef.current = { base: clockMs(), since: null };
+      speech.stop();
+      interruptAiSpeech();
+    }
+    setPaused(!paused);
+  }
+
+  function speakText(raw: string) {
+    if (!('speechSynthesis' in window)) return;
+    const { name, text } = splitPanelSpeaker(raw);
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
     utterance.rate = 1.02;
+    utterance.pitch = PANEL.find((p) => p.name === name)?.pitch ?? 1;
     utterance.onstart = () => setAiSpeaking(true);
     utterance.onend = () => setAiSpeaking(false);
     utterance.onerror = () => setAiSpeaking(false);
     window.speechSynthesis.speak(utterance);
   }
 
-  function interruptAiSpeech() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setAiSpeaking(false);
-  }
-
-  function toggleMic() {
-    if (micActive) {
-      recognitionRef.current?.stop();
-      setMicActive(false);
-      setRecording(false);
-      return;
-    }
-
-    interruptAiSpeech();
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SpeechRec = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setError('Voice recognition is not supported in this browser. Use text input below.');
-      return;
-    }
-
-    const recognition = new SpeechRec();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = session?.interviewLanguage || 'en-US';
-
-    recognition.onresult = (event: SpeechRecognitionEventLike) => {
-      interruptAiSpeech(); // Barge-in when user starts speaking
-      let transcript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript + ' ';
-      }
-      setInput(transcript.trim());
-    };
-
-    recognition.onerror = () => {
-      setMicActive(false);
-      setRecording(false);
-    };
-
-    recognition.onend = () => {
-      setMicActive(false);
-      setRecording(false);
-    };
-
-    recognitionRef.current = recognition;
-    recognition.start();
-    setMicActive(true);
-    setRecording(true);
-    turnStartRef.current = Date.now();
-  }
-
-  async function requestAiReply(
-    activeSession: StoredSession,
-    currentTurns: Array<{ speaker: 'ai' | 'user'; text: string; startMs: number; endMs: number }>
-  ) {
+  async function requestAiReply(active: StoredSession, currentTurns: StoredTurn[]) {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     setStreaming(true);
+    changeStage(null);
     setError('');
-    const aiStartMs = Date.now() - startTimeRef.current;
+    const startMs = clockMs();
 
     try {
-      const res = await fetch(`/api/sessions/${activeSession.id}/chat`, {
+      const res = await fetch(`/api/sessions/${active.id}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
-          trackSlug: activeSession.trackSlug,
-          level: activeSession.level,
-          role: activeSession.role,
-          companyName: activeSession.companyName,
-          formatSlug: activeSession.formatSlug,
-          durationMinutes: activeSession.durationMinutes,
-          difficulty: activeSession.difficulty,
-          persona: activeSession.persona,
-          interviewLanguage: activeSession.interviewLanguage,
-          questionPlan: activeSession.questionPlan,
+          trackSlug: active.trackSlug,
+          level: active.level,
+          role: active.role,
+          companyName: active.companyName,
+          formatSlug: active.formatSlug,
+          durationMinutes: active.durationMinutes,
+          difficulty: active.difficulty,
+          persona: active.persona,
+          questionIds: active.questionPlan.map((q) => q.id),
+          elapsedSec: Math.floor(startMs / 1000),
           turns: currentTurns.map((t) => ({ speaker: t.speaker, text: t.text })),
         }),
       });
-
       if (!res.ok || !res.body) {
-        throw new Error('Could not reach interviewer');
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || 'Could not reach the interviewer.');
       }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let fullText = '';
-
-      setTurns((prev) => [
-        ...prev,
-        { speaker: 'ai', text: '', startMs: aiStartMs, endMs: aiStartMs + 1000 },
-      ]);
+      const replyTurn = (): StoredTurn => ({
+        speaker: 'ai',
+        text: cleanReply(fullText),
+        startMs,
+        endMs: clockMs(),
+      });
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         fullText += decoder.decode(value, { stream: true });
-        setTurns((prev) => {
-          const copy = [...prev];
-          copy[copy.length - 1] = {
-            speaker: 'ai',
-            text: fullText.replace('[END_INTERVIEW]', '').trim(),
-            startMs: aiStartMs,
-            endMs: Date.now() - startTimeRef.current,
-          };
-          return copy;
-        });
+        setTurns([...currentTurns, replyTurn()]);
       }
+      if (!cleanReply(fullText)) throw new Error('The interviewer sent an empty reply.');
 
-      const cleanText = fullText.replace('[END_INTERVIEW]', '').trim();
-      const updatedTurns = [
-        ...currentTurns,
-        {
-          speaker: 'ai' as const,
-          text: cleanText,
-          startMs: aiStartMs,
-          endMs: Date.now() - startTimeRef.current,
-        },
-      ];
-      saveSession({ ...activeSession, turns: updatedTurns });
-      turnStartRef.current = Date.now();
-      speakText(cleanText);
+      const nextTurns = [...currentTurns, replyTurn()];
+      const closing = isClosingReply(fullText);
+      setTurns(nextTurns);
+      setFinished(closing);
+      persist(active, nextTurns, closing);
+      turnStartRef.current = clockMs();
+      if (!closing) beginOneWayStage(active, nextTurns);
+      if (ttsEnabled) speakText(cleanReply(fullText));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Streaming failed');
+      if (controller.signal.aborted) return;
+      setTurns(currentTurns);
+      setError(err instanceof Error ? err.message : 'Could not reach the interviewer.');
     } finally {
-      setStreaming(false);
+      if (requestRef.current === controller) setStreaming(false);
     }
   }
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    if (!session || !input.trim() || streaming) return;
-
-    if (micActive) {
-      recognitionRef.current?.stop();
-      setMicActive(false);
-      setRecording(false);
-    }
-
-    const now = Date.now();
-    const userTurn = {
-      speaker: 'user' as const,
+  function takeAnswer(): StoredTurn {
+    speech.stop();
+    return {
+      speaker: 'user',
       text: input.trim(),
-      startMs: Math.max(0, turnStartRef.current - startTimeRef.current),
-      endMs: Math.max(1000, now - startTimeRef.current),
+      startMs: turnStartRef.current,
+      endMs: clockMs(),
+      speech: speech.takeSpeech(),
     };
+  }
 
-    const nextTurns = [...turns, userTurn];
+  // One-way answers are submitted when time runs out, even if they are empty.
+  async function submitAnswer() {
+    if (!session) return;
+    const nextTurns = [...turns, takeAnswer()];
     setTurns(nextTurns);
     setInput('');
-    saveSession({ ...session, turns: nextTurns });
+    persist(session, nextTurns);
     await requestAiReply(session, nextTurns);
+  }
+
+  function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    if (canAnswer && input.trim()) void submitAnswer();
   }
 
   function handleRepeatQuestion() {
     const lastAi = [...turns].reverse().find((t) => t.speaker === 'ai');
-    if (!lastAi || !session) return;
-    const text = `Sure, let me repeat that: ${lastAi.text}`;
-    const repeated = {
-      speaker: 'ai' as const,
-      text,
-      startMs: Date.now() - startTimeRef.current,
-      endMs: Date.now() - startTimeRef.current + 1000,
-    };
-    const nextTurns = [...turns, repeated];
-    setTurns(nextTurns);
-    saveSession({ ...session, turns: nextTurns });
-    speakText(text);
+    if (lastAi) speakText(lastAi.text);
+  }
+
+  function handleToggleMic() {
+    if (speech.active) {
+      speech.stop();
+      return;
+    }
+    setError('');
+    interruptAiSpeech();
+    speech.start(input);
+  }
+
+  function handleSnapshot(
+    ...[kind, label, body]: [Parameters<typeof withSnapshot>[1], string, string]
+  ) {
+    speech.stop();
+    setInput((prev) => withSnapshot(prev, kind, label, body));
   }
 
   async function handleEndInterview() {
     if (!session || ending) return;
+    const finalTurns = input.trim() ? [...turns, takeAnswer()] : turns;
+    if (!finalTurns.some((t) => t.speaker === 'user' && t.text.trim())) {
+      setError('Answer at least one question to get a report.');
+      return;
+    }
+    requestRef.current?.abort();
+    setStreaming(false);
     interruptAiSpeech();
-    recognitionRef.current?.stop();
+    speech.stop();
+    changeStage(null);
+    setTurns(finalTurns);
+    setInput('');
+    setFinished(true);
+    persist(session, finalTurns, true);
     setEnding(true);
     setError('');
     try {
@@ -297,12 +311,12 @@ export default function LiveInterviewPage() {
           trackSlug: session.trackSlug,
           level: session.level,
           jobDescription: session.jobDescription,
-          questionPlan: session.questionPlan,
-          turns,
+          questionIds: session.questionPlan.map((q) => q.id),
+          turns: finalTurns,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Grading failed');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) throw new Error(data?.error || 'Could not grade this interview.');
 
       saveReport({
         id: data.id,
@@ -316,10 +330,9 @@ export default function LiveInterviewPage() {
         report: data.report,
         deliveryMetrics: data.deliveryMetrics,
       });
-
       router.push(`/app/reports/${data.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to end interview');
+      setError(err instanceof Error ? err.message : 'Could not grade this interview.');
       setEnding(false);
     }
   }
@@ -335,7 +348,7 @@ export default function LiveInterviewPage() {
     );
   }
 
-  const latestTurn = turns[turns.length - 1];
+  const timeUp = elapsedSec >= session.durationMinutes * 60;
   const hasWorkspaceRoom =
     session.trackSlug === 'software-engineering' ||
     session.trackSlug === 'system-design' ||
@@ -344,8 +357,8 @@ export default function LiveInterviewPage() {
   const chatTranscriptSection = (
     <div className="space-y-5">
       <LiveCaption
-        speaker={latestTurn?.speaker ?? null}
-        text={latestTurn?.text ?? ''}
+        speaker={lastTurn?.speaker ?? null}
+        text={splitPanelSpeaker(lastTurn?.text ?? '').text}
         visible={captionsVisible}
         onToggle={() => setCaptionsVisible((v) => !v)}
       />
@@ -364,56 +377,98 @@ export default function LiveInterviewPage() {
             </p>
           )}
 
-          <form onSubmit={handleSend} className="flex flex-col gap-3 sm:flex-row">
-            <div className="flex gap-2 sm:self-end">
-              <Button
-                type="button"
-                variant={micActive ? 'danger' : 'outline'}
-                onClick={toggleMic}
-                aria-label={micActive ? 'Stop microphone' : 'Start microphone'}
-                disabled={paused || ending}
-              >
-                {micActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                {micActive ? 'Listening' : 'Speak'}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => {
-                  if (ttsEnabled) interruptAiSpeech();
-                  setTtsEnabled((t) => !t);
-                }}
-                aria-label={ttsEnabled ? 'Mute interviewer voice' : 'Unmute interviewer voice'}
-              >
-                {ttsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              </Button>
-            </div>
-            <textarea
-              rows={2}
-              aria-label="Your interview answer"
-              value={input}
-              onChange={(e) => {
-                interruptAiSpeech();
-                setInput(e.target.value);
-              }}
-              placeholder={
-                paused
-                  ? 'Session paused. Click Resume when ready...'
-                  : 'Speak with the mic or type your answer here...'
-              }
-              disabled={paused || streaming || ending}
-              className="flex-1 rounded-[8px] border border-border bg-bg p-3 text-sm text-text placeholder:text-text-muted"
-            />
+          {replyMissing && !ending && (
             <Button
-              type="submit"
-              disabled={paused || streaming || ending || !input.trim()}
-              className="sm:self-end"
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void requestAiReply(session, turns)}
             >
-              <Send className="h-4 w-4" />
-              Send answer
+              <RotateCcw className="h-3.5 w-3.5" />
+              Get the interviewer’s reply
             </Button>
-          </form>
+          )}
+
+          {stage && (
+            <div
+              role="timer"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-surface p-3 text-sm text-text"
+            >
+              <span>
+                {stage.phase === 'prep' ? 'Time to think' : 'Time to answer'}:{' '}
+                <span className="font-mono font-semibold">
+                  {Math.max(0, Math.ceil(stage.endsAtMs / 1000 - elapsedSec))}s
+                </span>
+              </span>
+              {stage.phase === 'prep' && (
+                <Button type="button" size="sm" onClick={startAnswerStage}>
+                  Start answering
+                </Button>
+              )}
+            </div>
+          )}
+
+          {timeUp && !finished && !isOneWay && (
+            <p role="status" className="text-xs text-warning">
+              Time is up. Finish this answer and the interviewer will close.
+            </p>
+          )}
+
+          {finished ? (
+            <p role="status" className="text-sm text-text-muted">
+              The interview is over. Choose “Get my report” to see your feedback.
+            </p>
+          ) : (
+            <form onSubmit={handleSend} className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex gap-2 sm:self-end">
+                <Button
+                  type="button"
+                  variant={speech.active ? 'danger' : 'outline'}
+                  onClick={handleToggleMic}
+                  aria-label={speech.active ? 'Stop microphone' : 'Start microphone'}
+                  disabled={!canAnswer}
+                >
+                  {speech.active ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  {speech.active ? 'Listening' : 'Speak'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    if (ttsEnabled) interruptAiSpeech();
+                    setTtsEnabled((t) => !t);
+                  }}
+                  aria-label={ttsEnabled ? 'Mute interviewer voice' : 'Unmute interviewer voice'}
+                >
+                  {ttsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                </Button>
+              </div>
+              <textarea
+                rows={2}
+                aria-label="Your interview answer"
+                value={input}
+                onChange={(e) => {
+                  interruptAiSpeech();
+                  speech.stop();
+                  setInput(e.target.value);
+                }}
+                placeholder={
+                  paused
+                    ? 'Session paused. Click Resume when ready...'
+                    : stage?.phase === 'prep'
+                      ? 'You can answer when the thinking time ends...'
+                      : 'Speak with the mic or type your answer here...'
+                }
+                disabled={!canAnswer}
+                className="flex-1 rounded-[8px] border border-border bg-bg p-3 text-sm text-text placeholder:text-text-muted"
+              />
+              <Button type="submit" disabled={!canAnswer || !input.trim()} className="sm:self-end">
+                <Send className="h-4 w-4" />
+                Send answer
+              </Button>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -425,24 +480,25 @@ export default function LiveInterviewPage() {
         <div className="flex flex-wrap items-center gap-3">
           <InterviewerOrb
             speaking={streaming || aiSpeaking}
-            name={`Alex · ${session.role} (${session.level})`}
+            name={`${session.formatSlug === 'panel' ? 'Panel' : 'Alex'} · ${session.role} (${session.level.replace('_', ' ')})`}
           />
-          <Badge variant="neutral">
-            Browser voice + text
-          </Badge>
+          <Badge variant="neutral">Browser voice + text</Badge>
           {session.formatSlug === 'panel' && (
-            <Badge variant="primary">Panel (3 Interviewers)</Badge>
+            <Badge variant="primary">Panel (3 interviewers)</Badge>
           )}
           {session.formatSlug === 'one-way-recorded' && (
-            <Badge variant="warning">One-way Recorded (30s prep / 2m answer)</Badge>
+            <Badge variant="warning">One-way (30s prep / 2 min answer)</Badge>
           )}
-          <RecordingBadge recording={recording} />
+          <MicBadge active={speech.active} />
         </div>
 
         <SessionTimer
           elapsedSec={elapsedSec}
+          durationMinutes={session.durationMinutes}
+          canPause={!isOneWay}
+          finished={finished}
           paused={paused}
-          onTogglePause={() => setPaused((p) => !p)}
+          onTogglePause={handleTogglePause}
           onRepeatQuestion={handleRepeatQuestion}
           onEndInterview={handleEndInterview}
           ending={ending}
@@ -455,25 +511,28 @@ export default function LiveInterviewPage() {
           <div className="lg:col-span-7">
             {session.trackSlug === 'software-engineering' && (
               <CodingRoom
+                initialProblemId={session.questionPlan.find((q) => q.workspaceId)?.workspaceId}
                 onSnapshot={(code, testSummary, hintsUsed) => {
-                  const snapshot = `[Code Snapshot | ${testSummary} | Hints: ${hintsUsed}]\n${code}`;
-                  setInput((prev) => (prev ? `${prev}\n\n${snapshot}` : snapshot));
+                  handleSnapshot('Code Snapshot', `${testSummary} | Hints: ${hintsUsed}`, code);
                 }}
               />
             )}
             {session.trackSlug === 'system-design' && (
               <WhiteboardRoom
                 onSnapshot={(summaryText, currentPhase) => {
-                  const snapshot = `[Whiteboard Phase: ${currentPhase}]\n${summaryText}`;
-                  setInput((prev) => (prev ? `${prev}\n\n${snapshot}` : snapshot));
+                  handleSnapshot('Whiteboard', `Phase: ${currentPhase}`, summaryText);
                 }}
               />
             )}
             {session.trackSlug === 'consulting' && (
               <CaseRoom
+                cases={casesForQuestions(session.questionPlan)}
                 onSnapshot={(scratchpadText, revealedCount) => {
-                  const snapshot = `[Case Scratchpad | Exhibits revealed: ${revealedCount}]\n${scratchpadText}`;
-                  setInput((prev) => (prev ? `${prev}\n\n${snapshot}` : snapshot));
+                  handleSnapshot(
+                    'Case Scratchpad',
+                    `Exhibits revealed: ${revealedCount}`,
+                    scratchpadText
+                  );
                 }}
               />
             )}
