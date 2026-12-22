@@ -79,7 +79,7 @@ export default function InterviewPlanPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Interview Plan</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">Interview Plan</h1>
         <p className="text-sm text-text-muted">
           Paste your job description and interview date to generate a day-by-day prep schedule.
         </p>
@@ -102,7 +102,7 @@ export default function InterviewPlanPage() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 />
               </div>
               <div className="space-y-1.5">
@@ -117,7 +117,7 @@ export default function InterviewPlanPage() {
                   step={0.5}
                   value={hours}
                   onChange={(e) => setHours(Number(e.target.value))}
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 />
               </div>
             </div>
@@ -126,7 +126,7 @@ export default function InterviewPlanPage() {
               value={jd}
               onChange={(e) => setJd(e.target.value)}
               placeholder="Paste job description..."
-              className="w-full rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+              className="w-full border border-border bg-bg p-3 text-sm text-text"
             />
             <Button type="submit">
               <Calendar className="h-4 w-4" />
@@ -138,7 +138,7 @@ export default function InterviewPlanPage() {
 
       {plan && (
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold text-text">Your Day-by-Day Schedule</h2>
+          <h2 className="text-2xl font-semibold text-text">Your Day-by-Day Schedule</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {plan.days.map((d) => (
               <Card key={d.day}>

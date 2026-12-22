@@ -1,15 +1,19 @@
+import { PageHeader } from '@/components/marketing/PageHeader';
+
 export const metadata = {
   title: 'Contact',
 };
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-[800px] space-y-6 px-4 py-16 sm:px-6 sm:py-24">
-      <h1 className="text-3xl font-semibold text-text">Contact</h1>
-      <p className="text-text-muted">
-        Questions about Prism: Interview, team cohorts, or feedback? Reach out at{' '}
-        <span className="font-mono text-text">support@prisminterview.com</span>.
-      </p>
-    </div>
+    <PageHeader title="Tell us what to fix." ghost="Write">
+      <p>Questions, feedback, or a group that wants to practice together? Write to us.</p>
+      <a
+        href="mailto:support@prisminterview.com"
+        className="mt-6 inline-block break-all text-2xl font-semibold underline decoration-2 underline-offset-[6px] sm:text-3xl"
+      >
+        support@prisminterview.com
+      </a>
+    </PageHeader>
   );
 }

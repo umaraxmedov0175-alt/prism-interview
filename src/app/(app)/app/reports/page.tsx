@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { trackColor } from '@/lib/content/track-colors';
 import { isDemoReport, listReports, type StoredReport } from '@/lib/storage/local-sessions';
 
 export default function ReportsListPage() {
@@ -20,7 +21,9 @@ export default function ReportsListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-text">Feedback Reports</h1>
+          <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">
+            Feedback Reports
+          </h1>
           <p className="text-sm text-text-muted">
             Review rubric scores, transcript quotes, and top fixes from your sessions.
           </p>
@@ -48,7 +51,10 @@ export default function ReportsListPage() {
         <div className="space-y-3">
           {reports.map((r) => (
             <Link key={r.id} href={`/app/reports/${r.id}`} className="block">
-              <Card className="transition-colors hover:border-primary/40">
+              <Card
+                className="border-l-8 transition-colors hover:border-text"
+                style={{ borderLeftColor: trackColor(r.trackSlug) }}
+              >
                 <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
                   <div>
                     <p className="font-medium text-text">
@@ -59,7 +65,7 @@ export default function ReportsListPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-lg font-semibold text-text">
+                    <span className="figure text-lg font-semibold text-text">
                       {r.report.overallScore} / 100
                     </span>
                     <Badge variant={r.report.overallScore >= 70 ? 'success' : 'warning'}>

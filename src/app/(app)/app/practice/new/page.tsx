@@ -86,7 +86,9 @@ export default function NewPracticePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-text">New Mock Interview</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">
+          New Mock Interview
+        </h1>
         <p className="text-sm text-text-muted">
           Choose what to practice. Your role and level come from{' '}
           <Link href="/onboarding" className="text-primary underline">
@@ -115,7 +117,7 @@ export default function NewPracticePage() {
                   id="track"
                   value={trackSlug}
                   onChange={(e) => handleTrackChange(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 >
                   {MVP_TRACKS.map((t) => (
                     <option key={t.slug} value={t.slug}>
@@ -132,7 +134,7 @@ export default function NewPracticePage() {
                   id="format"
                   value={formatSlug}
                   onChange={(e) => setFormatSlug(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 >
                   <option value="one-on-one-video">One interviewer</option>
                   <option value="panel">Panel (3 interviewers)</option>
@@ -155,7 +157,7 @@ export default function NewPracticePage() {
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   required
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 />
               </div>
               <div className="space-y-2">
@@ -166,7 +168,7 @@ export default function NewPracticePage() {
                   id="level"
                   value={level}
                   onChange={(e) => setLevel(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 >
                   <option value="intern">Intern</option>
                   <option value="junior">Junior</option>
@@ -188,7 +190,7 @@ export default function NewPracticePage() {
                   id="duration"
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 >
                   {[10, 20, 30].map((minutes) => {
                     const count = questionCount(trackSlug, minutes);
@@ -210,7 +212,7 @@ export default function NewPracticePage() {
                   onChange={(e) =>
                     setDifficulty(e.target.value as 'warm-up' | 'realistic' | 'tough')
                   }
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 >
                   <option value="warm-up">Warm-up</option>
                   <option value="realistic">Realistic</option>
@@ -227,7 +229,7 @@ export default function NewPracticePage() {
                   onChange={(e) =>
                     setPersona(e.target.value as 'friendly' | 'neutral' | 'skeptical')
                   }
-                  className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
                 >
                   <option value="friendly">Friendly</option>
                   <option value="neutral">Neutral</option>
@@ -245,7 +247,7 @@ export default function NewPracticePage() {
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="e.g. Stripe, Linear"
-                className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+                className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
               />
             </div>
 
@@ -259,7 +261,7 @@ export default function NewPracticePage() {
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
                 placeholder="Paste the main responsibilities to get questions that fit the job..."
-                className="w-full rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+                className="w-full border border-border bg-bg p-3 text-sm text-text"
               />
             </div>
 

@@ -3,9 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { PUBLIC_QUESTIONS } from '@/lib/content/catalog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { trackColor } from '@/lib/content/track-colors';
 
 export function generateStaticParams() {
   return PUBLIC_QUESTIONS.map((q) => ({ slug: q.slug }));
@@ -50,63 +49,64 @@ export default async function PublicQuestionDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-[880px] space-y-6 px-4 py-12 sm:px-6">
+    <article>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <Link
-        href="/questions"
-        className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text"
+      <header
+        className="on-colour px-4 pb-12 pt-6 sm:px-8 sm:pb-16"
+        style={{
+          backgroundColor: trackColor(q.trackSlug),
+          color: ['system-design', 'consulting'].includes(q.trackSlug) ? '#ffffff' : '#111113',
+        }}
       >
-        <ArrowLeft className="h-4 w-4" />
-        All questions
-      </Link>
-
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="neutral">{q.trackName}</Badge>
-          <Badge variant="neutral">{q.category}</Badge>
-          <Badge variant="primary">{q.difficulty}</Badge>
+        <div className="mx-auto max-w-[1320px]">
+          <Link
+            href="/questions"
+            className="inline-flex h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            All questions
+          </Link>
+          <h1 className="voice mt-8 max-w-[24ch] text-[clamp(2.25rem,6vw,5.5rem)] font-normal leading-[1.02] sm:mt-16">
+            {q.text}
+          </h1>
+          <p className="mt-8 text-lg font-semibold">
+            {q.trackName}, {q.category.toLowerCase()}, {q.difficulty}
+          </p>
         </div>
-        <h1 className="text-2xl font-semibold text-text sm:text-3xl">{q.text}</h1>
-        <p className="text-text-muted">{q.whyAsked}</p>
-      </div>
+      </header>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base text-success">What a strong answer covers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="list-disc space-y-1.5 pl-4 text-sm text-text-muted">
-              {q.strongAnswerPoints.map((pt) => (
-                <li key={pt}>{pt}</li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base text-warning">Common mistakes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="list-disc space-y-1.5 pl-4 text-sm text-text-muted">
-              {q.commonMistakes.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+      <div className="mx-auto max-w-[1384px] px-4 py-12 sm:px-8 sm:py-16">
+        <p className="max-w-[40ch] text-2xl font-semibold leading-tight">{q.whyAsked}</p>
+        <div className="mt-12 grid gap-12 md:grid-cols-2">
+          {(
+            [
+              ['What a strong answer covers', q.strongAnswerPoints],
+              ['Common mistakes', q.commonMistakes],
+            ] as const
+          ).map(([title, points]) => (
+            <section key={title}>
+              <h2 className="text-2xl font-semibold">{title}</h2>
+              <ul className="mt-3 border-b border-border">
+                {points.map((point) => (
+                  <li key={point} className="border-t border-border py-4 text-lg leading-snug">
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <Button size="lg" className="mt-12" asChild>
+          <Link href={`/app/drills?questionId=${encodeURIComponent(q.id)}`}>
+            Practice this question
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
       </div>
-
-      <Button size="lg" asChild>
-        <Link href={`/app/drills?questionId=${encodeURIComponent(q.id)}`}>
-          Practice this question (2–5 min drill)
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </Button>
-    </div>
+    </article>
   );
 }

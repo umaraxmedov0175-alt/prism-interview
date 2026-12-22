@@ -81,7 +81,10 @@ function buildSvgPath(points: Point[]): string {
     .join(' ');
 }
 
-function normalizeBox(start: Point, end: Point): { x: number; y: number; width: number; height: number } {
+function normalizeBox(
+  start: Point,
+  end: Point
+): { x: number; y: number; width: number; height: number } {
   const x = Math.min(start.x, end.x);
   const y = Math.min(start.y, end.y);
   const width = Math.abs(end.x - start.x);
@@ -309,7 +312,7 @@ export function WhiteboardRoom({
     <section
       aria-label="System Design Whiteboard"
       className={cn(
-        'flex flex-col gap-3 rounded-[12px] border border-border bg-bg p-3 text-text sm:p-4',
+        'flex flex-col gap-3 border border-border bg-bg p-3 text-text sm:p-4',
         className
       )}
     >
@@ -329,7 +332,7 @@ export function WhiteboardRoom({
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                       isActive
-                        ? 'border-primary bg-primary text-white'
+                        ? 'border-text bg-text text-bg'
                         : isCompleted
                           ? 'border-border bg-surface text-text hover:border-primary/40'
                           : 'border-border bg-bg text-text-muted hover:bg-surface hover:text-text'
@@ -353,16 +356,20 @@ export function WhiteboardRoom({
       {/* Main workspace: Canvas + Notes panel */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_320px]">
         {/* Left: Toolbar + Canvas */}
-        <div className="flex flex-col overflow-hidden rounded-[12px] border border-border bg-surface">
+        <div className="flex flex-col overflow-hidden border border-border bg-surface">
           {/* Tool selector bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-bg px-3 py-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Whiteboard tools">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="toolbar"
+              aria-label="Whiteboard tools"
+            >
               <button
                 type="button"
                 onClick={() => setActiveTool('box')}
                 aria-pressed={activeTool === 'box'}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-medium transition-colors',
                   activeTool === 'box'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-bg text-text hover:bg-surface'
@@ -374,7 +381,7 @@ export function WhiteboardRoom({
 
               {activeTool === 'box' && (
                 <div
-                  className="inline-flex items-center rounded-[8px] border border-border bg-surface p-0.5"
+                  className="inline-flex items-center border border-border bg-surface p-0.5"
                   role="group"
                   aria-label="Box node type"
                 >
@@ -383,7 +390,7 @@ export function WhiteboardRoom({
                     onClick={() => setBoxKind('service')}
                     aria-pressed={boxKind === 'service'}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-medium transition-colors',
+                      'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium transition-colors',
                       boxKind === 'service'
                         ? 'bg-bg text-text shadow-xs'
                         : 'text-text-muted hover:text-text'
@@ -397,7 +404,7 @@ export function WhiteboardRoom({
                     onClick={() => setBoxKind('db')}
                     aria-pressed={boxKind === 'db'}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-medium transition-colors',
+                      'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium transition-colors',
                       boxKind === 'db'
                         ? 'bg-bg text-text shadow-xs'
                         : 'text-text-muted hover:text-text'
@@ -414,7 +421,7 @@ export function WhiteboardRoom({
                 onClick={() => setActiveTool('arrow')}
                 aria-pressed={activeTool === 'arrow'}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-medium transition-colors',
                   activeTool === 'arrow'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-bg text-text hover:bg-surface'
@@ -429,7 +436,7 @@ export function WhiteboardRoom({
                 onClick={() => setActiveTool('pen')}
                 aria-pressed={activeTool === 'pen'}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-medium transition-colors',
                   activeTool === 'pen'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-bg text-text hover:bg-surface'
@@ -584,7 +591,7 @@ export function WhiteboardRoom({
                   left: `clamp(8px, ${editingBox.x}px, calc(100% - 164px))`,
                   top: Math.max(8, editingBox.y + editingBox.height + 6),
                 }}
-                className="absolute z-10 flex items-center gap-1 rounded-[8px] border border-border bg-bg p-1 shadow-sm"
+                className="absolute z-10 flex items-center gap-1 border border-border bg-bg p-1 shadow-sm"
               >
                 <input
                   type="text"
@@ -597,7 +604,7 @@ export function WhiteboardRoom({
                   onBlur={commitBoxLabel}
                   autoFocus
                   aria-label="Rename component box"
-                  className="h-7 w-36 rounded-[8px] border border-border bg-surface px-2 text-xs text-text focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+                  className="h-7 w-36 border border-border bg-surface px-2 text-xs text-text focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
                 />
               </div>
             )}
@@ -605,7 +612,7 @@ export function WhiteboardRoom({
         </div>
 
         {/* Right: Notes & Snapshot */}
-        <aside className="flex flex-col justify-between gap-3 rounded-[12px] border border-border bg-surface p-3">
+        <aside className="flex flex-col justify-between gap-3 border border-border bg-surface p-3">
           <div className="flex flex-1 flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <label
@@ -625,13 +632,15 @@ export function WhiteboardRoom({
               onChange={(e) => setSummaryText(e.target.value)}
               placeholder={`Capture ${currentPhase.toLowerCase()} notes, capacity math, endpoints, schema, or trade-offs...`}
               rows={12}
-              className="min-h-[240px] w-full flex-1 resize-y rounded-[8px] border border-border bg-bg p-3 text-sm text-text placeholder:text-text-muted focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-[240px] w-full flex-1 resize-y border border-border bg-bg p-3 text-sm text-text placeholder:text-text-muted focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
             />
           </div>
 
           <div className="flex flex-col gap-2 border-t border-border pt-3">
             <div className="flex items-center justify-between text-xs text-text-muted">
-              <span>{elements.length} diagram element{elements.length === 1 ? '' : 's'}</span>
+              <span>
+                {elements.length} diagram element{elements.length === 1 ? '' : 's'}
+              </span>
               {snapshotSaved && (
                 <span className="inline-flex items-center gap-1 font-medium text-primary">
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -640,7 +649,13 @@ export function WhiteboardRoom({
               )}
             </div>
 
-            <Button type="button" variant="primary" size="md" onClick={handleCaptureSnapshot} className="w-full">
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={handleCaptureSnapshot}
+              className="w-full"
+            >
               <Camera className="h-4 w-4" aria-hidden="true" />
               <span>Capture snapshot</span>
             </Button>

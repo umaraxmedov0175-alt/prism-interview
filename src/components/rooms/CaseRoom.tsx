@@ -328,15 +328,12 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
   return (
     <section
       aria-label="Case Interview Workspace"
-      className={cn(
-        'flex flex-col gap-5 rounded-[12px] border border-border bg-bg p-5 text-text',
-        className
-      )}
+      className={cn('flex flex-col gap-5 border border-border bg-bg p-5 text-text', className)}
     >
       {/* Top Bar: Case Selector */}
       <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-primary">
+          <div className="flex h-9 w-9 items-center justify-center border border-border bg-surface text-primary">
             <Briefcase className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
@@ -362,7 +359,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
                 aria-selected={isSelected}
                 onClick={() => handleSelectCase(item.id)}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-[8px] border px-3 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-medium transition-colors',
                   isSelected
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-surface text-text-muted hover:border-primary/40 hover:text-text'
@@ -426,7 +423,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
               </div>
 
               {showStructure && (
-                <div className="rounded-[8px] border border-border bg-bg p-3.5">
+                <div className="border border-border bg-bg p-3.5">
                   <p className="mb-2 text-xs font-semibold text-text">Reference Issue Tree</p>
                   <ul className="space-y-1.5 text-xs text-text-muted">
                     {activeCase.referenceStructure.map((step, idx) => (
@@ -447,7 +444,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
           {/* Revealed Exhibits */}
           <div className="flex flex-col gap-3" aria-live="polite">
             {activeCase.exhibits.length === 0 ? null : visibleExhibits.length === 0 ? (
-              <div className="rounded-[12px] border border-dashed border-border bg-surface/60 p-5 text-center">
+              <div className="border border-dashed border-border bg-surface/60 p-5 text-center">
                 <p className="text-sm font-medium text-text">No exhibits revealed yet</p>
                 <p className="mt-1 text-xs text-text-muted">
                   Outline your initial framework first, then click &ldquo;Reveal next exhibit&rdquo;
@@ -466,7 +463,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pb-4">
-                    <div className="overflow-x-auto rounded-[8px] border border-border bg-bg">
+                    <div className="overflow-x-auto border border-border bg-bg">
                       <table className="w-full border-collapse text-left text-xs">
                         <tbody>
                           {exhibit.rows.map((row, rowIdx) => (
@@ -542,7 +539,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
                 onBlur={() => onSnapshot?.(activeDraft.scratchpad, activeDraft.revealedCount)}
                 placeholder="Structure your issue tree, hypotheses, exhibit takeaways, and final recommendation..."
                 rows={12}
-                className="w-full resize-y rounded-[8px] border border-border bg-bg p-3 font-sans text-sm leading-relaxed text-text placeholder:text-text-muted focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+                className="w-full resize-y border border-border bg-bg p-3 font-sans text-sm leading-relaxed text-text placeholder:text-text-muted focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-text-muted">
                 <span>{activeDraft.scratchpad.length} characters</span>
@@ -572,7 +569,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
                   value={expression}
                   onChange={(e) => setExpression(e.target.value)}
                   placeholder="e.g. (119.9 - 110) / 110 * 100"
-                  className="h-10 flex-1 rounded-[8px] border border-border bg-bg px-3 font-mono text-sm text-text placeholder:text-text-muted focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+                  className="h-10 flex-1 border border-border bg-bg px-3 font-mono text-sm text-text placeholder:text-text-muted focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
                 />
                 <Button type="submit" variant="primary" size="md">
                   Evaluate
@@ -586,7 +583,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
               )}
 
               {calcResult !== null && !calcError && (
-                <div className="flex items-center justify-between rounded-[8px] border border-border bg-bg px-3 py-2">
+                <div className="flex items-center justify-between border border-border bg-bg px-3 py-2">
                   <span className="text-xs text-text-muted">Result</span>
                   <span className="font-mono text-base font-semibold text-primary">
                     {calcResult}
@@ -605,7 +602,7 @@ export function CaseRoom({ onSnapshot, cases = CASE_LIBRARY, className }: CaseRo
                         key={`${entry.expression}-${idx}`}
                         type="button"
                         onClick={() => handleAppendResultToScratchpad(entry)}
-                        className="flex items-center justify-between rounded-[8px] border border-border bg-bg px-2.5 py-1.5 text-left font-mono text-xs text-text transition-colors hover:border-primary/50"
+                        className="flex items-center justify-between border border-border bg-bg px-2.5 py-1.5 text-left font-mono text-xs text-text transition-colors hover:border-primary/50"
                       >
                         <span className="truncate text-text-muted">{entry.expression}</span>
                         <span className="ml-3 shrink-0 font-semibold text-text">

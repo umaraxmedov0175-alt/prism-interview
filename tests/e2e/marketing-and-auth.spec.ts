@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Phase 0 — Marketing & Dashboard', () => {
-  test('landing page renders in light and dark mode with interactive HeroSandbox', async ({
+  test('landing page renders in light and dark mode with an answer that drives the rays', async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -12,7 +12,7 @@ test.describe('Phase 0 — Marketing & Dashboard', () => {
       'Practice the exact interview'
     );
 
-    // Interactive HeroSandbox: switch track & test live telemetry reaction
+    // Switch track, then edit the answer: the counts next to the rays must follow
     await page.getByRole('tab', { name: 'System Design' }).click();
     await expect(page.getByText('Detected')).toBeVisible();
     await page.getByLabel(/edit the answer below/i).fill('I would use Redis caching.');

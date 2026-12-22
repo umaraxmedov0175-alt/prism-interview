@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/marketing/PageHeader';
+
 export const metadata = {
   title: 'Privacy Policy',
 };
@@ -27,15 +29,24 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-[800px] space-y-6 px-4 py-16 sm:px-6 sm:py-24">
+    <>
       {/* TODO: Replace with lawyer-reviewed privacy policy before public launch */}
-      <h1 className="text-3xl font-semibold text-text">Privacy Policy</h1>
-      {SECTIONS.map((section) => (
-        <section key={section.heading} className="space-y-1.5">
-          <h2 className="text-lg font-semibold text-text">{section.heading}</h2>
-          <p className="text-sm leading-relaxed text-text-muted">{section.body}</p>
-        </section>
-      ))}
-    </div>
+      <PageHeader title="Privacy Policy" ghost="Yours" />
+      <div className="mx-auto max-w-[1384px] px-4 py-10 sm:px-8">
+        {SECTIONS.map((section) => (
+          <section
+            key={section.heading}
+            className="grid gap-x-10 gap-y-2 border-t border-border py-7 first:border-0 lg:grid-cols-12"
+          >
+            <h2 className="text-2xl font-semibold leading-tight text-text lg:col-span-4">
+              {section.heading}
+            </h2>
+            <p className="max-w-[64ch] text-[17px] leading-relaxed text-text lg:col-span-8">
+              {section.body}
+            </p>
+          </section>
+        ))}
+      </div>
+    </>
   );
 }

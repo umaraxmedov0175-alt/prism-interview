@@ -11,42 +11,62 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: var(--font-sans-base), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-voice: var(--font-newsreader), Georgia, serif;
+  --text-xs: 0.8125rem;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --bg: #faf9f6;
-  --surface: #f2f0eb;
-  --border: #e2dfd7;
-  --text: #141413;
-  --text-muted: #5c5a54;
-  --primary: #1d4ed8;
-  --success: #15803d;
-  --warning: #b45309;
-  --danger: #b91c1c;
+  --bg: #eeeeec;
+  --surface: #ffffff;
+  --border: #d3d3cf;
+  --text: #111113;
+  --text-muted: #57575c;
+  --primary: #1a50dc;
+  --success: #11734a;
+  --warning: #96500a;
+  --danger: #c02a12;
+  --ghost: #ffffff;
+
+  /* The spectrum. Each colour stands for one track or one score, never decoration alone. */
+  --ray-red: #ff4a1c;
+  --ray-amber: #ffb81c;
+  --ray-green: #1fb573;
+  --ray-blue: #1e66ff;
+  --ray-violet: #7a3ff2;
+  --ink: #111113;
+  --spectrum: linear-gradient(
+    90deg,
+    var(--ray-red) 0 20%,
+    var(--ray-amber) 20% 40%,
+    var(--ray-green) 40% 60%,
+    var(--ray-blue) 60% 80%,
+    var(--ray-violet) 80%
+  );
 }
 
 .dark {
-  --bg: #0e0f12;
-  --surface: #16181d;
-  --border: #262932;
-  --text: #eceae4;
-  --text-muted: #939087;
-  --primary: #60a5fa;
-  --success: #4ade80;
-  --warning: #fbbf24;
-  --danger: #f87171;
+  --bg: #111113;
+  --surface: #1b1b1e;
+  --border: #343439;
+  --text: #f3f3f0;
+  --text-muted: #a5a5ab;
+  --primary: #8eb0ff;
+  --success: #4cd699;
+  --warning: #ffc44d;
+  --danger: #ff8465;
+  --ghost: #1d1d20;
 }
 
 html {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.55;
   background-color: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-padding-top: 64px;
 }
 
 body {
@@ -56,30 +76,138 @@ body {
   min-height: 100vh;
 }
 
+::selection {
+  background: var(--ray-amber);
+  color: var(--ink);
+}
+
 h1,
 h2,
 h3,
 h4 {
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+  text-wrap: balance;
 }
 
-.font-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
+/* Big headings */
+.display {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+
+.app-main h1.display + p {
+  margin-top: 0.6rem;
+}
+
+/* Numbers that people compare */
+.figure {
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Words that somebody says */
+.voice {
   font-weight: 400;
+  font-family: var(--font-voice);
+  font-style: italic;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
 }
 
-.bg-architectural-grid {
-  background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 48px 48px;
+/* Oversized words that sit behind the content */
+.ghost-word {
+  font-weight: 850;
+  font-stretch: 125%;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* A strip of the spectrum opens under a button when it is pointed at or focused. */
+.ray-button {
+  position: relative;
+  overflow: hidden;
+}
+.ray-button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--spectrum);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ray-button:hover::after,
+.ray-button:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Headline words rise out of their own line */
+.rise-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+  vertical-align: top;
+}
+.rise {
+  display: inline-block;
+  animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes rise {
+  from {
+    transform: translateY(110%) rotate(4deg);
+  }
+}
+
+/* Track panels. Each one slides over the one before, cut at the angle of a prism face.
+   --p runs from 1 (about to arrive) through 0 (in place) to -1 (covered). */
+.track-panel {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+  clip-path: polygon(0 6vw, 100% 0, 100% 100%, 0 100%);
+}
+.track-panel + .track-panel {
+  margin-top: -6vw;
+}
+.track-word {
+  transform: translate3d(calc(var(--p, 0) * 34vw), 0, 0);
+}
+.track-art {
+  outline: 1px solid transparent;
+  transform: perspective(1200px) translate3d(0, calc(var(--p, 0) * 16vh), 0)
+    rotateY(calc(var(--tilt, 1) * (9deg + var(--p, 0) * 26deg)))
+    rotateX(calc(3deg + var(--p, 0) * 8deg));
+}
+/* On narrow screens the drawing sits right above the title, so it must not drift onto it. */
+@media (max-width: 1023px) {
+  .track-art {
+    transform: perspective(1200px) rotateY(calc(var(--tilt, 1) * (7deg + var(--p, 0) * 20deg)));
+  }
+}
+@media (max-height: 639px) {
+  .track-panel {
+    position: relative;
+    height: auto;
+    padding-block: 9vw 5vw;
+  }
 }
 
 *:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+.on-colour *:focus-visible {
+  outline-color: currentColor;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -87,8 +215,31 @@ h4 {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .track-word,
+  .track-art {
+    transform: none;
+  }
+}
+
+/* A row in a long list. Its track colour waits at the edge, then fills the row. */
+.question-row {
+  background: linear-gradient(var(--row), var(--row)) left / 8px 100% no-repeat;
+  transition:
+    background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.2s;
+}
+@media (hover: hover) {
+  .question-row:hover {
+    background-size: 100% 100%;
+    color: var(--ink);
+  }
+  .question-row[style*='blue']:hover,
+  .question-row[style*='violet']:hover {
+    color: #fff;
   }
 }

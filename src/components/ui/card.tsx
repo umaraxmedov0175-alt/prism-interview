@@ -2,12 +2,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('rounded-[6px] border border-border bg-surface text-text', className)}
-      {...props}
-    />
-  );
+  return <div className={cn('border border-border bg-surface text-text', className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -15,7 +10,9 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('text-lg font-semibold leading-snug tracking-tight', className)} {...props} />;
+  return (
+    <h3 className={cn('text-lg font-semibold leading-snug tracking-tight', className)} {...props} />
+  );
 }
 
 export function CardDescription({

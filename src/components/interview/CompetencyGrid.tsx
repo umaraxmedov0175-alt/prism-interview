@@ -18,7 +18,7 @@ export function CompetencyGrid({ coveredSlugs }: CompetencyGridProps) {
         return (
           <div
             key={comp.slug}
-            className="flex items-center justify-between rounded-[8px] border border-border bg-bg p-3"
+            className="flex items-center justify-between border border-border bg-bg p-3"
           >
             <span className="text-sm font-medium text-text">{comp.name}</span>
             <Badge variant={count > 0 ? 'success' : 'warning'}>

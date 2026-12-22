@@ -1,21 +1,22 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
+import { Archivo, JetBrains_Mono, Newsreader } from 'next/font/google';
 import { CookieBanner } from '@/components/layout/CookieBanner';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import './globals.css';
 
-const ibmPlexSans = IBM_Plex_Sans({
+// One family for the whole interface. The width axis sets the extra-wide background words.
+const archivo = Archivo({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-sans-base',
+  axes: ['wdth'],
+  variable: '--font-archivo',
   display: 'swap',
 });
 
-const instrumentSerif = Instrument_Serif({
+// Used only for words that somebody says: questions, answers and quotes.
+const newsreader = Newsreader({
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-display',
+  style: 'italic',
+  variable: '--font-newsreader',
   display: 'swap',
 });
 
@@ -23,6 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -43,10 +45,15 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${ibmPlexSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${archivo.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-bg text-text antialiased">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
           {children}
           <CookieBanner />
         </ThemeProvider>

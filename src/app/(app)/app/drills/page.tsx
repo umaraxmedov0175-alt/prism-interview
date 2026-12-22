@@ -23,8 +23,7 @@ function DrillsContent() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const selectedQuestion =
-    MVP_QUESTIONS.find((q) => q.id === questionId) ?? MVP_QUESTIONS[0];
+  const selectedQuestion = MVP_QUESTIONS.find((q) => q.id === questionId) ?? MVP_QUESTIONS[0];
 
   useEffect(() => {
     if (!reportId) return;
@@ -61,7 +60,9 @@ function DrillsContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-text">Single-Question Drills</h1>
+        <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">
+          Single-Question Drills
+        </h1>
         <p className="text-sm text-text-muted">
           Practice one targeted question in 2–5 minutes and compare your score side by side.
         </p>
@@ -79,7 +80,7 @@ function DrillsContent() {
               setQuestionId(e.target.value);
               setResult(null);
             }}
-            className="h-10 w-full rounded-[8px] border border-border bg-bg px-3 text-sm text-text"
+            className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
           >
             {MVP_QUESTIONS.map((q) => (
               <option key={q.id} value={q.id}>
@@ -88,7 +89,7 @@ function DrillsContent() {
             ))}
           </select>
 
-          <div className="rounded-[8px] border border-border bg-bg p-4">
+          <div className="border border-border bg-bg p-4">
             <p className="text-sm font-medium text-text">{selectedQuestion.text}</p>
             <p className="mt-1 text-xs text-text-muted">
               Why interviewers ask this: {selectedQuestion.whyAsked}
@@ -101,7 +102,7 @@ function DrillsContent() {
               value={attemptText}
               onChange={(e) => setAttemptText(e.target.value)}
               placeholder="Write your improved answer here using STAR + concrete numbers..."
-              className="w-full rounded-[8px] border border-border bg-bg p-3 text-sm text-text"
+              className="w-full border border-border bg-bg p-3 text-sm text-text"
             />
             {error && (
               <p role="alert" className="text-xs text-danger">
@@ -122,11 +123,15 @@ function DrillsContent() {
               <CardTitle className="text-base">Drill Result</CardTitle>
               <div className="flex items-center gap-3">
                 {previousScore !== null && (
-                  <span className="font-mono text-xs text-text-muted">
+                  <span className="figure text-xs text-text-muted">
                     Previous: {previousScore} / 5 →
                   </span>
                 )}
-                <Badge variant={result.score >= 4 ? 'success' : result.score === 3 ? 'warning' : 'danger'}>
+                <Badge
+                  variant={
+                    result.score >= 4 ? 'success' : result.score === 3 ? 'warning' : 'danger'
+                  }
+                >
                   New score: {result.score} / 5
                 </Badge>
               </div>
@@ -156,7 +161,7 @@ function DrillsContent() {
                 </ul>
               </div>
             </div>
-            <div className="rounded-[8px] border border-border bg-bg p-3">
+            <div className="border border-border bg-bg p-3">
               <p className="text-xs font-semibold text-text">Improved structure outline</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-text-muted">
                 {result.improvedStructureOutline.map((line, i) => (

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { trackColor } from '@/lib/content/track-colors';
 import { isDemoReport, listReports, type StoredReport } from '@/lib/storage/local-sessions';
 
 function toDayKey(date: Date): string {
@@ -50,7 +51,7 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-semibold text-text">Dashboard</h1>
+          <h1 className="display text-[clamp(2.25rem,4.4vw,3.75rem)] text-text">Dashboard</h1>
           <p className="text-sm text-text-muted">
             Your readiness, recent feedback reports, and next recommended practice.
           </p>
@@ -69,7 +70,7 @@ export default function DashboardPage() {
             <CardTitle className="text-sm font-medium text-text-muted">Readiness Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="font-mono text-3xl font-semibold text-text">
+            <p className="figure text-6xl leading-none text-text">
               {readinessScore !== null ? `${readinessScore}/100` : '—'}
             </p>
             <p className="mt-1 text-xs text-text-muted">
@@ -84,7 +85,7 @@ export default function DashboardPage() {
             <CardTitle className="text-sm font-medium text-text-muted">Weekly Goal</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="font-mono text-3xl font-semibold text-text">{weeklyCount} / 3</p>
+            <p className="figure text-6xl leading-none text-text">{weeklyCount} / 3</p>
             <p className="mt-1 text-xs text-text-muted">Sessions this week</p>
           </CardContent>
         </Card>
@@ -94,13 +95,13 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="flex items-center gap-2">
             <Flame className="h-5 w-5 text-warning" />
-            <p className="font-mono text-3xl font-semibold text-text">{streakDays}d</p>
+            <p className="figure text-6xl leading-none text-text">{streakDays}d</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-text">Recent Reports</h2>
+        <h2 className="text-2xl font-semibold text-text">Recent Reports</h2>
         {reports.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-5 w-5" />}
@@ -119,7 +120,10 @@ export default function DashboardPage() {
           <div className="space-y-3">
             {recent5.map((r) => (
               <Link key={r.id} href={`/app/reports/${r.id}`} className="block">
-                <Card className="transition-colors hover:border-primary/40">
+                <Card
+                  className="border-l-8 transition-colors hover:border-text"
+                  style={{ borderLeftColor: trackColor(r.trackSlug) }}
+                >
                   <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
                     <div>
                       <p className="font-medium text-text">
@@ -130,7 +134,7 @@ export default function DashboardPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-lg font-semibold text-text">
+                      <span className="figure text-lg font-semibold text-text">
                         {r.report.overallScore} / 100
                       </span>
                       <Badge variant={r.report.overallScore >= 70 ? 'success' : 'warning'}>

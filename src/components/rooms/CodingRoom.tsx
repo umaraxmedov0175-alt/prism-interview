@@ -175,7 +175,7 @@ export function CodingRoom({ initialProblemId, onSnapshot, className }: CodingRo
     <section
       aria-label="Coding workspace"
       className={cn(
-        'flex flex-col rounded-[12px] border border-border bg-bg text-text overflow-hidden',
+        'flex flex-col border border-border bg-bg text-text overflow-hidden',
         className
       )}
     >
@@ -197,7 +197,7 @@ export function CodingRoom({ initialProblemId, onSnapshot, className }: CodingRo
                   aria-selected={isSelected}
                   onClick={() => setSelectedId(item.id)}
                   className={cn(
-                    'rounded-[8px] border px-3 py-1.5 text-xs font-medium transition-colors',
+                    'border px-3 py-1.5 text-xs font-medium transition-colors',
                     isSelected
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border bg-bg text-text-muted hover:text-text'
@@ -248,7 +248,7 @@ export function CodingRoom({ initialProblemId, onSnapshot, className }: CodingRo
             <div
               role="note"
               aria-label="Problem hint"
-              className="rounded-[8px] border border-primary/30 bg-primary/5 p-3 text-xs leading-relaxed text-text"
+              className="border border-primary/30 bg-primary/5 p-3 text-xs leading-relaxed text-text"
             >
               <p className="mb-1 font-semibold text-primary">Hint</p>
               <p className="text-text-muted">{problem.hint}</p>
@@ -271,10 +271,7 @@ export function CodingRoom({ initialProblemId, onSnapshot, className }: CodingRo
               {problem.visibleTests.map((test, idx) => {
                 const res = results[idx];
                 return (
-                  <li
-                    key={test.input}
-                    className="rounded-[8px] border border-border bg-bg p-3 text-xs"
-                  >
+                  <li key={test.input} className="border border-border bg-bg p-3 text-xs">
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="font-medium text-text">Case {idx + 1}</span>
                       {res ? (
