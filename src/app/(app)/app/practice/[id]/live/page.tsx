@@ -61,6 +61,7 @@ export default function LiveInterviewPage() {
   // Timer ticks can run before React re-renders, so they read the stage from here.
   const stageRef = useRef<OneWayStage | null>(null);
   const requestRef = useRef<AbortController | null>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
 
   const interruptAiSpeech = useCallback(() => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -143,6 +144,12 @@ export default function LiveInterviewPage() {
     const timer = setInterval(() => tickRef.current(), 1000);
     return () => clearInterval(timer);
   }, [paused, finished]);
+
+  // Keep the newest message in view when the transcript is taller than its box.
+  useEffect(() => {
+    const box = transcriptRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [turns]);
 
   function handleTogglePause() {
     if (paused) {
@@ -365,7 +372,13 @@ export default function LiveInterviewPage() {
 
       <Card>
         <CardContent className="space-y-4 p-5">
-          <div className="max-h-[380px] space-y-3 overflow-y-auto pr-1">
+          <div
+            ref={transcriptRef}
+            role="region"
+            aria-label="Conversation"
+            tabIndex={0}
+            className="max-h-[380px] space-y-3 overflow-y-auto pr-1"
+          >
             {turns.map((turn, idx) => (
               <TranscriptLine key={idx} speaker={turn.speaker} text={turn.text} />
             ))}
@@ -425,7 +438,7 @@ export default function LiveInterviewPage() {
                   type="button"
                   variant={speech.active ? 'danger' : 'outline'}
                   onClick={handleToggleMic}
-                  aria-label={speech.active ? 'Stop microphone' : 'Start microphone'}
+                  aria-label={speech.active ? 'Listening, stop microphone' : 'Speak, start microphone'}
                   disabled={!canAnswer}
                 >
                   {speech.active ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -476,6 +489,7 @@ export default function LiveInterviewPage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Mock interview: {session.role}</h1>
       <div className="flex flex-col justify-between gap-4 border border-border bg-surface p-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-3">
           <InterviewerOrb

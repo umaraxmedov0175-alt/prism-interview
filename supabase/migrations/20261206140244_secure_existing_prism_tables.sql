@@ -1,0 +1,1 @@
+do $$ declare t record; begin for t in select tablename from pg_tables where schemaname = 'public' and tablename in ('tracks','formats','competencies','companies','rubrics','questions','sessions','session_turns','session_artifacts','reports','drills','usage_events') loop execute format('alter table public.%I enable row level security', t.tablename); end loop; end $$;

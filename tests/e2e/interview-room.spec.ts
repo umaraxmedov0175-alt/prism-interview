@@ -54,6 +54,22 @@ test.describe('Interview room', () => {
     await expect(answer).toHaveValue('');
   });
 
+  test('the conversation stays scrolled to the newest message', async ({ page }) => {
+    await openRoom(page);
+    const answer = page.getByLabel('Your interview answer');
+    await expect(answer).toBeEnabled();
+    await answer.fill('One line of my answer.\n'.repeat(30));
+    await page.getByRole('button', { name: /send answer/i }).click();
+    await expect(answer).toBeEnabled();
+
+    const box = page.getByRole('region', { name: 'Conversation' });
+    const size = await box.evaluate((el) => [el.scrollHeight, el.clientHeight]);
+    expect(size[0]).toBeGreaterThan(size[1]);
+    await expect
+      .poll(() => box.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+      .toBeLessThan(2);
+  });
+
   test('the interview closes after the last question and typed answers get no pace', async ({
     page,
   }) => {
