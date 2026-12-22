@@ -11,7 +11,11 @@ export const metadata = {
 export default function PublicQuestionsPage() {
   return (
     <>
-      <PageHeader title="Pick the question you dread." ghost="Ask">
+      <PageHeader
+        title="Pick the question you dread."
+        ghost="Ask"
+        rest={{ x: 0.3, y: -0.5, z: -0.04 }}
+      >
         <p>
           Every question shows why interviewers ask it, what a strong answer covers, and a short
           drill to try it.

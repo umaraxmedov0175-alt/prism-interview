@@ -1,5 +1,5 @@
 /**
- * Real light through the hero prism. A thin beam is traced through the same solid the shader draws:
+ * Real light through the glass prism. A thin beam is traced through the same solid the shader draws:
  * Snell's law bends it at every face, the Fresnel equations share it between the part that leaves
  * and the part that reflects, and past the critical angle all of it stays inside.
  *
@@ -174,7 +174,7 @@ const RAYS_ACROSS = 9;
 const WAVES = 3;
 const BEAM_WIDTH = 0.036;
 /** Longer than any page, in units of half the canvas. */
-const FAR = 12;
+const FAR = 40;
 
 /**
  * Sends a white beam at the prism. `widths` says how much of each colour's band is in the light,

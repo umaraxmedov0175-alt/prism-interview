@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3 } from 'lucide-react';
 import { MetricTile } from '@/components/interview/MetricTile';
 import { EmptyState } from '@/components/states/EmptyState';
 import { Badge } from '@/components/ui/badge';
@@ -60,7 +59,6 @@ export default function ProgressPage() {
 
       {reports.length === 0 ? (
         <EmptyState
-          icon={<BarChart3 className="h-5 w-5" />}
           title="No progress data yet"
           description="Complete at least one mock interview to see readiness trends and weakest competencies."
           action={
@@ -72,7 +70,9 @@ export default function ProgressPage() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Session History</CardTitle>
+            <CardTitle as="h2" className="text-base">
+              Session History
+            </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-left text-sm">

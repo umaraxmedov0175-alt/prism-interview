@@ -16,7 +16,11 @@ const FILLS = [
 export default function LearnHubPage() {
   return (
     <>
-      <PageHeader title="Read for four minutes, then try it." ghost="Learn">
+      <PageHeader
+        title="Read for four minutes, then try it."
+        ghost="Learn"
+        rest={{ x: 0.08, y: -0.5, z: -0.06 }}
+      >
         <p>Short guides. Each one ends in a drill, so you use the idea straight away.</p>
       </PageHeader>
       <div className="on-colour grid lg:grid-cols-3">

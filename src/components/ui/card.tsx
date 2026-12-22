@@ -9,9 +9,16 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return <div className={cn('flex flex-col space-y-1.5 p-6', className)} {...props} />;
 }
 
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+export function CardTitle({
+  as: Heading = 'h3',
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement> & { as?: 'h1' | 'h2' | 'h3' }) {
   return (
-    <h3 className={cn('text-lg font-semibold leading-snug tracking-tight', className)} {...props} />
+    <Heading
+      className={cn('text-lg font-semibold leading-snug tracking-tight', className)}
+      {...props}
+    />
   );
 }
 

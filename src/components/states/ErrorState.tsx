@@ -1,6 +1,8 @@
 'use client';
 
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import { PrismLight } from '@/components/prism/PrismLight';
+import { STRAIGHT_THROUGH } from '@/lib/prism/stage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -16,19 +18,25 @@ export function ErrorState({
   onRetry,
 }: ErrorStateProps) {
   return (
-    <Card className="border-danger/30">
-      <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-danger/30 bg-danger/10 text-danger">
-          <AlertTriangle className="h-5 w-5" />
+    <Card className="border-danger/40">
+      <CardContent className="grid items-center p-0 md:grid-cols-2">
+        <div className="p-6 sm:p-8">
+          <h2 className="text-2xl font-semibold leading-tight text-text">{title}</h2>
+          <p className="mt-2 max-w-md text-text-muted">{description}</p>
+          {onRetry && (
+            <Button variant="outline" onClick={onRetry} className="mt-5">
+              <RotateCcw className="h-4 w-4" />
+              Try again
+            </Button>
+          )}
         </div>
-        <h3 className="text-base font-semibold text-text">{title}</h3>
-        <p className="mt-1.5 max-w-md text-sm text-text-muted">{description}</p>
-        {onRetry && (
-          <Button variant="outline" size="sm" onClick={onRetry} className="mt-5">
-            <RotateCcw className="h-4 w-4" />
-            Try again
-          </Button>
-        )}
+        {/* Light that finds no colour goes straight through. */}
+        <PrismLight
+          words={title}
+          rest={STRAIGHT_THROUGH}
+          alive={false}
+          className="h-52 bg-surface"
+        />
       </CardContent>
     </Card>
   );

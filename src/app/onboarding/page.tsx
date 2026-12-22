@@ -5,6 +5,7 @@ import { loadPracticeTarget, savePracticeTarget } from '@/lib/storage/practice-t
 import { supabaseConfigured } from '@/lib/supabase/config';
 import { safeReturnPath } from '@/lib/supabase/redirect';
 import { useRouter } from 'next/navigation';
+import { LightPage } from '@/components/prism/LightPage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -76,8 +77,12 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
-      <Card className="w-full max-w-lg">
+    <LightPage
+      words={[targetRole, level, companies, interviewDate].join(' ')}
+      // Each step lets more of the light out.
+      values={[0, 1, 2, 3, 4].map((colour) => (colour <= step ? 1 : 0))}
+    >
+      <Card className="w-full">
         <CardHeader>
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span>Step {step} of 4</span>
@@ -90,7 +95,9 @@ export default function OnboardingPage() {
               Skip to dashboard
             </button>
           </div>
-          <CardTitle className="display pt-2 text-4xl">Set up your practice target</CardTitle>
+          <CardTitle as="h1" className="display pt-2 text-4xl">
+            Set up your practice target
+          </CardTitle>
           <CardDescription>
             New mock interviews start with these answers. You can change them each time.
           </CardDescription>
@@ -189,6 +196,6 @@ export default function OnboardingPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </LightPage>
   );
 }
