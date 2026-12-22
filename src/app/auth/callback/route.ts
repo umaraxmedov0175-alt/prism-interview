@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { authErrorCode } from '@/lib/supabase/auth-errors';
 import { safeReturnPath } from '@/lib/supabase/redirect';
 
 export async function GET(request: Request) {
@@ -16,16 +17,15 @@ export async function GET(request: Request) {
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) authError = error.message;
+    if (error) authError = error.code ?? 'unknown';
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({
       type,
       token_hash: tokenHash,
     });
-    if (error) authError = error.message;
+    if (error) authError = error.code ?? 'unknown';
   } else {
-    const errDesc = searchParams.get('error_description') || searchParams.get('error');
-    authError = errDesc || 'Missing authentication code or token.';
+    authError = authErrorCode(searchParams) ?? 'missing_code';
   }
 
   if (!authError) {
@@ -53,5 +53,6 @@ export async function GET(request: Request) {
 
   const loginUrl = new URL('/auth/login', origin);
   loginUrl.searchParams.set('error', authError);
+  loginUrl.searchParams.set('next', next);
   return NextResponse.redirect(loginUrl);
 }

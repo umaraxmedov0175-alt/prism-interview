@@ -190,7 +190,10 @@ export default function ReportDetailPage() {
             <CardHeader>
               <div className="flex items-start justify-between gap-4">
                 <CardTitle className="text-base">{pq.questionText}</CardTitle>
-                <Badge variant={pq.score >= 4 ? 'success' : pq.score === 3 ? 'warning' : 'danger'}>
+                <Badge
+                  className="shrink-0 whitespace-nowrap"
+                  variant={pq.score >= 4 ? 'success' : pq.score === 3 ? 'warning' : 'danger'}
+                >
                   {pq.score} / 5
                 </Badge>
               </div>
