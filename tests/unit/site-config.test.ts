@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { siteUrl } from '@/lib/site-url';
-import { isAdminEmail } from '@/lib/supabase/admin-access';
+import { isAdminUser } from '@/lib/supabase/admin-access';
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe('isAdminEmail', () => {
-  it('allows only listed emails', () => {
-    expect(isAdminEmail('A@example.com', 'b@example.com, a@example.com')).toBe(true);
-    expect(isAdminEmail('a@example.com.evil.test', 'a@example.com')).toBe(false);
-    expect(isAdminEmail(undefined, 'a@example.com')).toBe(false);
+describe('isAdminUser', () => {
+  it('allows only listed users', () => {
+    expect(isAdminUser('id-a', 'id-b, id-a')).toBe(true);
+    expect(isAdminUser('id-a2', 'id-a')).toBe(false);
+    expect(isAdminUser(undefined, 'id-a')).toBe(false);
   });
 
   it('allows nobody when the list is empty', () => {
-    expect(isAdminEmail('a@example.com', '')).toBe(false);
-    expect(isAdminEmail('', ',')).toBe(false);
+    expect(isAdminUser('id-a', '')).toBe(false);
+    expect(isAdminUser('', ',')).toBe(false);
   });
 });
 

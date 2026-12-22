@@ -33,7 +33,7 @@ test.describe('Phase 0 — Marketing & Dashboard', () => {
     await expect(page.getByRole('heading', { name: /sign in to prism: interview/i })).toBeVisible();
 
     await page.goto('/auth/login?error=otp_expired');
-    await expect(page.getByText(/this sign-in link has expired/i)).toBeVisible();
+    await expect(page.getByText(/this sign-in attempt has expired/i)).toBeVisible();
     await page.goto('/auth/login?error=Call+this+number');
     await expect(page.getByText(/could not sign you in/i)).toBeVisible();
     await expect(page.getByText('Call this number')).toHaveCount(0);

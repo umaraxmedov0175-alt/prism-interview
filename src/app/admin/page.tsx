@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { isAdminEmail } from '@/lib/supabase/admin-access';
+import { isAdminUser } from '@/lib/supabase/admin-access';
 import { supabaseConfigured } from '@/lib/supabase/config';
 import { createClient } from '@/lib/supabase/server';
 import { COMPANY_GUIDES, PUBLIC_QUESTIONS } from '@/lib/content/catalog';
@@ -17,7 +17,7 @@ export default async function AdminPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!isAdminEmail(user?.email)) notFound();
+  if (!isAdminUser(user?.id)) notFound();
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-10 sm:px-6">

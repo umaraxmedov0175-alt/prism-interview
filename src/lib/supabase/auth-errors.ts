@@ -1,19 +1,26 @@
-const TRY_AGAIN = 'We could not sign you in. Request a new link and try again.';
-const SAME_BROWSER =
-  'Open the link in the same browser where you asked for it, or request a new link here.';
+const TRY_AGAIN = 'We could not sign you in. Please try again.';
+const LINK_EXPIRED = 'This sign-in attempt has expired. Please start again.';
+const ACCOUNT_EXISTS = 'There is already an account with this email. Sign in instead.';
+const NOT_OPEN = 'New accounts are not open yet. Please try again later.';
+const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
 
 const MESSAGES: Record<string, string> = {
-  otp_expired: 'This sign-in link has expired or was already used. Request a new one.',
-  flow_state_expired: 'This sign-in link has expired or was already used. Request a new one.',
-  flow_state_not_found: 'This sign-in link has expired or was already used. Request a new one.',
-  pkce_code_verifier_not_found: SAME_BROWSER,
-  bad_code_verifier: SAME_BROWSER,
-  over_email_send_rate_limit: 'Too many sign-in emails were sent. Wait a few minutes and try again.',
-  over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
+  invalid_credentials: 'The email or password is not right.',
+  user_already_exists: ACCOUNT_EXISTS,
+  email_exists: ACCOUNT_EXISTS,
+  weak_password: 'This password is too easy to guess. Choose a longer one.',
   email_address_invalid: 'This email address does not work. Check it and try again.',
-  // Supabase's built-in email service only delivers to members of the Supabase team.
-  email_address_not_authorized:
-    'We cannot send sign-in emails to this address yet. Please contact support.',
+  // These mean "Confirm email" is still on in Supabase, which needs emails we do not send.
+  email_not_confirmed: NOT_OPEN,
+  email_address_not_authorized: NOT_OPEN,
+  over_email_send_rate_limit: NOT_OPEN,
+  signup_disabled: NOT_OPEN,
+  over_request_rate_limit: TOO_MANY,
+  otp_expired: LINK_EXPIRED,
+  flow_state_expired: LINK_EXPIRED,
+  flow_state_not_found: LINK_EXPIRED,
+  pkce_code_verifier_not_found: LINK_EXPIRED,
+  bad_code_verifier: LINK_EXPIRED,
   access_denied: 'Sign-in was cancelled. Try again when you are ready.',
 };
 

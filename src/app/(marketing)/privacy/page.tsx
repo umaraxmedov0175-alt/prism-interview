@@ -7,7 +7,7 @@ export const metadata = {
 const SECTIONS = [
   {
     heading: 'What we store',
-    body: 'If you create an account, we store your email address and the setup answers you save: target role, level, target companies, and interview date. We also count how many AI requests you make each day so that we can apply limits.',
+    body: 'If you create an account, we store your email address, a scrambled copy of your password that we cannot read, and the setup answers you save: target role, level, target companies, and interview date. We also count how many AI requests you make each day so that we can apply limits.',
   },
   {
     heading: 'Your practice data',

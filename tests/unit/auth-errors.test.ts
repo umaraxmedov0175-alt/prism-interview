@@ -5,14 +5,14 @@ import { authErrorCode, authErrorMessage } from '@/lib/supabase/auth-errors';
 it('never shows text from the address bar', () => {
   for (const bad of ['Call 555-0100 to unlock your account', 'constructor', '', null, undefined]) {
     expect(authErrorMessage(bad)).toBe(
-      'We could not sign you in. Request a new link and try again.'
+      'We could not sign you in. Please try again.'
     );
   }
 });
 
-it('explains expired links and links opened in another browser', () => {
-  expect(authErrorMessage('otp_expired')).toMatch(/expired/);
-  expect(authErrorMessage('pkce_code_verifier_not_found')).toMatch(/same browser/);
+it('explains wrong passwords and accounts that exist', () => {
+  expect(authErrorMessage('invalid_credentials')).toMatch(/not right/);
+  expect(authErrorMessage('user_already_exists')).toMatch(/sign in instead/i);
 });
 
 it('prefers the specific error code', () => {

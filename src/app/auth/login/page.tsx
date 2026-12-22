@@ -9,111 +9,73 @@ import { createClient } from '@/lib/supabase/client';
 import { LightPage } from '@/components/prism/LightPage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Mail, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true';
 
+type Mode = 'sign-in' | 'sign-up';
+
+const TABS: { mode: Mode; label: string }[] = [
+  { mode: 'sign-in', label: 'Sign in' },
+  { mode: 'sign-up', label: 'Create account' },
+];
+
 export default function LoginPage() {
+  const [mode, setMode] = useState<Mode>('sign-in');
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [linkSession, setLinkSession] = useState<{
-    access_token: string;
-    refresh_token: string;
-    email: string;
-  } | null>(null);
+  const signingUp = mode === 'sign-up';
 
   useEffect(() => {
-    // Some Supabase links put the session in the address (#access_token=...). Anyone can make
-    // such a link, so ask first: otherwise it could sign people in to somebody else's account.
-    const hashParams = new URLSearchParams(window.location.hash.slice(1));
     const errorCode =
-      authErrorCode(new URLSearchParams(window.location.search)) ?? authErrorCode(hashParams);
-    if (errorCode) {
-      setStatus('error');
-      setErrorMsg(authErrorMessage(errorCode));
-    }
-
-    const access_token = hashParams.get('access_token');
-    const refresh_token = hashParams.get('refresh_token');
-    if (access_token && refresh_token) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      void createClient()
-        .auth.getUser(access_token)
-        .then(({ data, error }) => {
-          if (error || !data.user?.email) {
-            setStatus('error');
-            setErrorMsg('This sign-in link is not valid anymore. Please request a new one.');
-          } else {
-            setLinkSession({ access_token, refresh_token, email: data.user.email });
-          }
-        });
-    }
+      authErrorCode(new URLSearchParams(window.location.search)) ??
+      authErrorCode(new URLSearchParams(window.location.hash.slice(1)));
+    if (errorCode) setErrorMsg(authErrorMessage(errorCode));
   }, []);
 
-  async function handleLinkSession() {
-    if (!linkSession) return;
-    setStatus('loading');
-    const { access_token, refresh_token } = linkSession;
-    const { error } = await createClient().auth.setSession({ access_token, refresh_token });
-    if (error) {
-      setLinkSession(null);
-      setStatus('error');
-      setErrorMsg(authErrorMessage(error.code));
-      return;
-    }
-    window.location.href = safeReturnPath(new URLSearchParams(window.location.search).get('next'));
-  }
-
-  function callbackUrl() {
-    const url = new URL('/auth/callback', window.location.origin);
-    url.searchParams.set(
-      'next',
-      safeReturnPath(new URLSearchParams(window.location.search).get('next'))
-    );
-    return url.toString();
-  }
+  const nextPath = () => safeReturnPath(new URLSearchParams(window.location.search).get('next'));
 
   async function handleGoogleLogin() {
-    setStatus('loading');
+    setLoading(true);
     setErrorMsg('');
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOAuth({
+      const callback = new URL('/auth/callback', window.location.origin);
+      callback.searchParams.set('next', nextPath());
+      const { error } = await createClient().auth.signInWithOAuth({
         provider: 'google',
-        options: {
-          redirectTo: callbackUrl(),
-        },
+        options: { redirectTo: callback.toString() },
       });
       if (error) throw error;
     } catch {
-      setStatus('error');
       setErrorMsg('Could not start Google sign-in. Try again.');
+      setLoading(false);
     }
   }
 
-  async function handleMagicLink(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) return;
-    setStatus('loading');
+    setLoading(true);
     setErrorMsg('');
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: {
-          emailRedirectTo: callbackUrl(),
-        },
-      });
-      if (error) {
-        setStatus('error');
-        setErrorMsg(authErrorMessage(error.code));
+      const { auth } = createClient();
+      const credentials = { email: email.trim(), password };
+      const { data, error } = signingUp
+        ? await auth.signUp(credentials)
+        : await auth.signInWithPassword(credentials);
+      if (error || !data.session) {
+        // Sign-up without a session means Supabase still wants the email confirmed.
+        setErrorMsg(authErrorMessage(error ? error.code : 'email_not_confirmed'));
+        setLoading(false);
         return;
       }
-      setStatus('sent');
+      // Full page load, so the server sees the new session.
+      const next = nextPath();
+      window.location.assign(signingUp ? `/onboarding?${new URLSearchParams({ next })}` : next);
     } catch {
-      setStatus('error');
-      setErrorMsg('Could not send the sign-in link. Check your connection and try again.');
+      setErrorMsg('Could not reach the server. Check your connection and try again.');
+      setLoading(false);
     }
   }
 
@@ -134,25 +96,12 @@ export default function LoginPage() {
               Sign in to Prism: Interview
             </CardTitle>
             <CardDescription>
-              {googleEnabled
-                ? 'No passwords stored. Continue with Google or a one-time email link.'
-                : 'No passwords stored. We email you a one-time sign-in link.'}
+              {signingUp
+                ? 'Choose an email and a password. We do not send you any emails.'
+                : 'Welcome back. Use the email and password of your account.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {linkSession && (
-              <div className="space-y-3 border border-border bg-surface p-4 text-sm text-text">
-                <p>
-                  This link signs you in as{' '}
-                  <span className="font-mono font-medium">{linkSession.email}</span>. Continue only
-                  if this is your email address.
-                </p>
-                <Button type="button" onClick={handleLinkSession} disabled={status === 'loading'}>
-                  Continue as {linkSession.email}
-                </Button>
-              </div>
-            )}
-
             {googleEnabled && (
               <>
                 <Button
@@ -160,7 +109,7 @@ export default function LoginPage() {
                   variant="secondary"
                   className="w-full"
                   onClick={handleGoogleLogin}
-                  disabled={status === 'loading'}
+                  disabled={loading}
                 >
                   Continue with Google
                 </Button>
@@ -173,47 +122,64 @@ export default function LoginPage() {
               </>
             )}
 
-            {status === 'sent' ? (
-              <div className="space-y-3">
-                <p
-                  role="status"
-                  className="border border-success/30 bg-success/10 p-4 text-sm text-text"
-                >
-                  Check your inbox at <span className="font-mono font-medium">{email}</span> for
-                  your sign-in link. Open it in this browser. If it does not arrive in a few
-                  minutes, check your spam folder.
-                </p>
-                <Button
+            <div className="grid grid-cols-2 border border-border">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.mode}
                   type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => setStatus('idle')}
+                  aria-pressed={mode === tab.mode}
+                  onClick={() => {
+                    setMode(tab.mode);
+                    setErrorMsg('');
+                  }}
+                  className={`h-10 text-sm font-medium ${
+                    mode === tab.mode ? 'bg-text text-bg' : 'text-text-muted hover:text-text'
+                  }`}
                 >
-                  Change email or send again
-                </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleMagicLink} className="space-y-3">
-                <label htmlFor="email" className="block text-xs font-medium text-text">
-                  Email address
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="h-10 w-full border border-border bg-bg px-3 text-sm text-text placeholder:text-text-muted"
-                />
-                <Button type="submit" className="w-full" disabled={status === 'loading'}>
-                  <Mail className="h-4 w-4" />
-                  Send magic link
-                </Button>
-              </form>
-            )}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-            {status === 'error' && (
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <label htmlFor="email" className="block text-xs font-medium text-text">
+                Email address
+              </label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="h-10 w-full border border-border bg-bg px-3 text-sm text-text placeholder:text-text-muted"
+              />
+              <label htmlFor="password" className="block text-xs font-medium text-text">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                autoComplete={signingUp ? 'new-password' : 'current-password'}
+                required
+                minLength={signingUp ? 8 : undefined}
+                aria-describedby={signingUp ? 'password-help' : undefined}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-10 w-full border border-border bg-bg px-3 text-sm text-text"
+              />
+              {signingUp && (
+                <p id="password-help" className="text-xs text-text-muted">
+                  At least 8 characters. Save it somewhere safe: we cannot email you a new one.
+                </p>
+              )}
+              <Button type="submit" className="w-full" disabled={loading}>
+                {signingUp ? 'Create my account' : 'Sign in to my account'}
+              </Button>
+            </form>
+
+            {errorMsg && (
               <p role="alert" className="text-xs text-danger">
                 {errorMsg}
               </p>
