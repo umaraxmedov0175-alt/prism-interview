@@ -4,9 +4,12 @@ import { z } from 'zod';
 // score are filled in by code, so the model can neither omit nor invent them.
 const score = z.coerce.number().transform((n) => Math.min(5, Math.max(1, Math.round(n))));
 const strings = (max: number) =>
-  z
-    .array(z.string())
-    .transform((items) => items.map((s) => s.trim()).filter(Boolean).slice(0, max));
+  z.array(z.string()).transform((items) =>
+    items
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, max)
+  );
 
 export const AiReportSchema = z.object({
   rubricScores: z
@@ -31,7 +34,9 @@ export const AiReportSchema = z.object({
     specificityRating: z.enum(['low', 'medium', 'high']),
   }),
   topFixes: z
-    .array(z.object({ title: z.string().min(1), reason: z.string().min(1), questionId: z.string() }))
+    .array(
+      z.object({ title: z.string().min(1), reason: z.string().min(1), questionId: z.string() })
+    )
     .min(1)
     .transform((fixes) => fixes.slice(0, 3)),
 });
@@ -57,4 +62,51 @@ export const AiDrillSchema = z.object({
   whatImproved: strings(3).default([]),
   stillMissing: strings(3).default([]),
   improvedStructureOutline: strings(5).refine((items) => items.length > 0, 'at least one bullet'),
+});
+
+// The same shapes as JSON Schema, for providers that can enforce them. Strict mode needs every
+// field to be required and no extra fields.
+const object = (properties: Record<string, unknown>) => ({
+  type: 'object',
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+const list = (items: unknown) => ({ type: 'array', items });
+const text = { type: 'string' };
+const integer = { type: 'integer' };
+
+export function reportJsonSchema(dimensions: string[], questionIds: string[]) {
+  const questionId = { type: 'string', enum: questionIds };
+  return object({
+    rubricScores: list(
+      object({
+        dimension: { type: 'string', enum: dimensions },
+        score: integer,
+        evidenceQuote: text,
+      })
+    ),
+    perQuestion: list(
+      object({
+        questionId,
+        answerTurns: list(integer),
+        score: integer,
+        whatWorked: list(text),
+        whatWasMissing: list(text),
+        improvedStructureOutline: list(text),
+      })
+    ),
+    contentMetrics: object({
+      starCompletenessPct: integer,
+      specificityRating: { type: 'string', enum: ['low', 'medium', 'high'] },
+    }),
+    topFixes: list(object({ title: text, reason: text, questionId })),
+  });
+}
+
+export const DRILL_JSON_SCHEMA = object({
+  score: integer,
+  whatImproved: list(text),
+  stillMissing: list(text),
+  improvedStructureOutline: list(text),
 });

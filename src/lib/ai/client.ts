@@ -1,4 +1,4 @@
-import { createGroqClient } from './groq';
+import { createGroqClient, GROQ_CHAT_MODEL, GROQ_JSON_MODEL } from './groq';
 import { GoogleGenAI } from '@google/genai';
 
 let cachedClient: GoogleGenAI | null = null;
@@ -12,9 +12,12 @@ export function getGeminiClient(): GoogleGenAI | null {
   return cachedClient;
 }
 
-export function getTextModel(): string {
+/** Interview replies need speed. Reports and drills need judgement. */
+export function getTextModel(use: 'chat' | 'grading'): string {
   return process.env.GROQ_API_KEY
-    ? process.env.GROQ_TEXT_MODEL || 'openai/gpt-oss-20b'
+    ? use === 'chat'
+      ? process.env.GROQ_TEXT_MODEL || GROQ_CHAT_MODEL
+      : process.env.GROQ_GRADING_MODEL || GROQ_JSON_MODEL
     : process.env.GEMINI_TEXT_MODEL || 'gemini-4-hydrogen';
 }
 

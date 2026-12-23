@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { checkAiAccess } from '@/lib/ai/access';
 import { getTextClient, getTextModel } from '@/lib/ai/client';
+import { fitTurns } from '@/lib/ai/fit-turns';
 import { buildFallbackReply, buildOneWayReply } from '@/lib/ai/fallback-interviewer';
 import { buildInterviewerSystemPrompt } from '@/lib/ai/prompts/interviewer';
 import { errorResponse, readJson } from '@/lib/api/request';
@@ -20,6 +21,7 @@ const ChatRequestSchema = z.object({
   turns: fields.turnList(z.object({ speaker: z.enum(['ai', 'user']), text: fields.turnText })),
 });
 
+const MAX_HISTORY_CHARS = 14_000;
 const TEXT_HEADERS = { 'Content-Type': 'text/plain; charset=utf-8' };
 
 export async function POST(request: Request) {
@@ -31,13 +33,18 @@ export async function POST(request: Request) {
       return new Response(buildOneWayReply({ ...parsed, questionPlan }), { headers: TEXT_HEADERS });
     }
 
+    const plannedReply = () =>
+      new Response(buildFallbackReply({ ...parsed, questionPlan, timeUp }), {
+        headers: TEXT_HEADERS,
+      });
+    // The greeting and the goodbye are the same every time, so they do not use up the AI limit.
+    if (timeUp || !parsed.turns.some((t) => t.speaker === 'ai')) return plannedReply();
+
     const denied = await checkAiAccess('chat');
     if (denied) return denied;
     const ai = getTextClient();
 
-    if (!ai) {
-      return new Response(buildFallbackReply({ ...parsed, questionPlan, timeUp }), { headers: TEXT_HEADERS });
-    }
+    if (!ai) return plannedReply();
 
     const systemInstruction = buildInterviewerSystemPrompt({
       personaName: 'Alex',
@@ -56,18 +63,21 @@ export async function POST(request: Request) {
       timeUp,
     });
 
-    const historyText =
-      parsed.turns.length === 0
-        ? 'Start the interview with a brief greeting and ask the first question from the plan.'
-        : parsed.turns
-            .map((t) => `${t.speaker === 'ai' ? 'Interviewer' : 'Candidate'}: ${t.text}`)
-            .join('\n');
+    const historyText = fitTurns(parsed.turns, MAX_HISTORY_CHARS)
+      .map((t) => `${t.speaker === 'ai' ? 'Interviewer' : 'Candidate'}: ${t.text}`)
+      .join('\n');
 
-    const stream = await ai.models.generateContentStream({
-      model: getTextModel(),
-      contents: historyText,
-      config: { systemInstruction, temperature: 0.4 },
-    });
+    let stream;
+    try {
+      stream = await ai.models.generateContentStream({
+        model: getTextModel('chat'),
+        contents: historyText,
+        config: { systemInstruction, temperature: 0.4 },
+      });
+    } catch (err) {
+      console.error('Interviewer AI failed, using the planned questions', err);
+      return plannedReply();
+    }
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
