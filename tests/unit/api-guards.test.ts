@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
@@ -72,6 +73,17 @@ describe('AI access', () => {
     expect(await checkAiAccess('chat')).toBeNull();
     auth.rpc = { data: null, error: { code: '57014' } };
     expect((await checkAiAccess('chat'))?.status).toBe(503);
+  });
+  it('uses the same limits as the newest database function', () => {
+    const dir = 'supabase/migrations';
+    const newest = readdirSync(dir)
+      .sort()
+      .map((file) => readFileSync(`${dir}/${file}`, 'utf8'))
+      .filter((sql) => sql.includes('function public.consume_ai_quota'))
+      .pop()!;
+    for (const [kind, limit] of Object.entries(DAILY_AI_LIMITS)) {
+      expect(newest).toContain(`when '${kind}' then ${limit}`);
+    }
   });
   it('counts per user, per kind and per day', () => {
     const day = new Date('2030-01-01T10:00:00Z');

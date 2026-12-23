@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/ai/access', () => ({ checkAiAccess: async () => null }));
+let denied: Response | null = null;
+vi.mock('@/lib/ai/access', () => ({ checkAiAccess: async () => denied }));
 
 import { POST } from '@/app/api/sessions/[id]/chat/route';
 import { groupAnswers } from '@/lib/ai/answer-groups';
@@ -29,6 +30,7 @@ function reply(turns: Array<{ speaker: 'ai' | 'user'; text: string }>, elapsedSe
 
 beforeEach(() => {
   calls = 0;
+  denied = null;
   vi.stubEnv('GROQ_API_KEY', 'k');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('fetch', async () => {
@@ -59,6 +61,15 @@ it('goes on with the next planned question when the AI is limited', async () => 
   const text = await reply([{ speaker: 'ai', text: `Okay. ${plan[0].text}` }, answer]);
   expect(calls).toBe(2);
   expect(text).toContain(plan[1].text);
+});
+
+it('goes on without AI when someone reaches their daily limit, but not when signed out', async () => {
+  const turns = [{ speaker: 'ai' as const, text: plan[0].text }, answer];
+  denied = Response.json({}, { status: 429 });
+  expect(await reply(turns)).toContain(plan[1].text);
+  denied = Response.json({ error: 'Sign in' }, { status: 401 });
+  expect(await reply(turns)).toContain('Sign in');
+  expect(calls).toBe(0);
 });
 
 it('recognises a planned question that was slightly reworded', () => {

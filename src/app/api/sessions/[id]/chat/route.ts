@@ -41,7 +41,8 @@ export async function POST(request: Request) {
     if (timeUp || !parsed.turns.some((t) => t.speaker === 'ai')) return plannedReply();
 
     const denied = await checkAiAccess('chat');
-    if (denied) return denied;
+    // Out of AI replies for today: finish the interview with the planned questions.
+    if (denied) return denied.status === 429 ? plannedReply() : denied;
     const ai = getTextClient();
 
     if (!ai) return plannedReply();

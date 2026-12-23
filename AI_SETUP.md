@@ -18,7 +18,7 @@ Groq's limits apply to the whole site, not to each visitor. On 23 December 2026 
 - When one model is limited or unavailable, the other one answers.
 - When both are, the interview goes on with the planned questions. Reports and drills show an error that says when to try again.
 
-Each signed-in user gets a daily allowance: 200 interviewer replies, 20 reports, and 50 drills. The `ai_quota_and_profile_privileges` migration enforces it across all server instances. Change the numbers in both `src/lib/ai/limits.ts` and `public.consume_ai_quota`.
+Each signed-in user gets a daily allowance: 40 interviewer replies (about four interviews), 5 reports, and 10 drills. After 40 replies, interviews go on with the planned questions. The database function `public.consume_ai_quota` enforces the numbers across all server instances. To change them, edit `src/lib/ai/limits.ts` and add a migration like `lower_daily_ai_limits`.
 
 Voice input and playback continue to use browser speech. Groq integration covers text generation, streaming interview replies, and JSON feedback; it does not establish a live audio connection.
 
