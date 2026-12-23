@@ -5,7 +5,7 @@ import { getTextClient, getTextModel } from '@/lib/ai/client';
 import { buildGraderPrompt, GRADER_PROMPT_VERSION } from '@/lib/ai/prompts/grader';
 import { MVP_TRACKS, type SeedQuestion } from '@/lib/ai/question-bank';
 import { parseModelJson } from '@/lib/ai/parse-json';
-import { AiReportSchema, type AiReport } from '@/lib/ai/schemas/ai-report';
+import { AiReportSchema, reportJsonSchema, type AiReport } from '@/lib/ai/schemas/ai-report';
 import { DEMO_MODEL_VERSION } from '@/lib/ai/demo';
 import { ReportSchema, type ReportOutput } from '@/lib/ai/schemas/report';
 import { computeDeliveryMetrics, type TranscriptTurnInput } from '@/lib/metrics/delivery';
@@ -54,7 +54,11 @@ function coveredKeywords(jobDescription: string | undefined, answerText: string)
   return [...new Set(words)].filter((w) => w.length > 4 && spoken.has(w)).slice(0, 6);
 }
 
-const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 
 /** Combine the model's judgement with facts we already hold. */
 export function assembleReport(input: GradeSessionInput, ai: AiReport): ReportOutput {
@@ -127,7 +131,11 @@ function describeError(err: unknown): string {
       .map((i) => `${i.path.join('.')}: ${i.message}`)
       .join('; ');
   }
-  return err instanceof SyntaxError ? 'it was not valid JSON' : err instanceof Error ? err.message : 'unknown';
+  return err instanceof SyntaxError
+    ? 'it was not valid JSON'
+    : err instanceof Error
+      ? err.message
+      : 'unknown';
 }
 
 function buildFallbackReport(
@@ -142,7 +150,8 @@ function buildFallbackReport(
   const wordCount = delivery.totalUserWords;
 
   const baseScore = wordCount === 0 ? 1 : wordCount < 40 ? 2 : wordCount < 100 ? 3 : 4;
-  const specificityScore = wordCount === 0 ? 1 : hasNumbers ? Math.min(5, baseScore + 1) : Math.max(2, baseScore - 1);
+  const specificityScore =
+    wordCount === 0 ? 1 : hasNumbers ? Math.min(5, baseScore + 1) : Math.max(2, baseScore - 1);
 
   const rubricScores = track.rubric.map((dim, idx) => {
     const score =
@@ -177,7 +186,9 @@ function buildFallbackReport(
         ? ['You gave an answer to this question.']
         : ['This question was not answered.'],
       whatWasMissing: [
-        ...(/\d+/.test(transcript) ? [] : ['Include specific numbers or metrics to prove the outcome.']),
+        ...(/\d+/.test(transcript)
+          ? []
+          : ['Include specific numbers or metrics to prove the outcome.']),
         'Clarify your exact individual action vs. the team.',
       ].slice(0, 3),
       improvedStructureOutline: [
@@ -202,7 +213,9 @@ function buildFallbackReport(
     topFixes: [
       {
         rank: 1,
-        title: hasNumbers ? 'Sharpen personal ownership ("I" vs "we")' : 'Add measurable outcomes & numbers',
+        title: hasNumbers
+          ? 'Sharpen personal ownership ("I" vs "we")'
+          : 'Add measurable outcomes & numbers',
         reason: hasNumbers
           ? 'Highlight the exact decisions and actions you personally drove.'
           : 'Concrete metrics (%, latency, revenue, time saved) raise specificity scores.',
@@ -232,7 +245,7 @@ export async function gradeSession(input: GradeSessionInput): Promise<GradeSessi
     };
   }
 
-  const model = getTextModel();
+  const model = getTextModel('grading');
   let previousError: string | undefined;
 
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -248,11 +261,23 @@ export async function gradeSession(input: GradeSessionInput): Promise<GradeSessi
         deliveryMetricsJson: JSON.stringify(deliveryMetrics),
         previousError,
       }),
-      config: { responseMimeType: 'application/json', temperature: 0.2 },
+      config: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: reportJsonSchema(
+          track.rubric.map((r) => r.name),
+          input.questionPlan.map((q) => q.id)
+        ),
+        temperature: 0.2,
+      },
     });
     try {
       const report = assembleReport(input, AiReportSchema.parse(parseModelJson(response.text)));
-      return { report, deliveryMetrics, modelVersion: model, promptVersion: GRADER_PROMPT_VERSION };
+      return {
+        report,
+        deliveryMetrics,
+        modelVersion: 'model' in response ? response.model : model,
+        promptVersion: GRADER_PROMPT_VERSION,
+      };
     } catch (err) {
       previousError = describeError(err);
       console.error(`Grader reply rejected (attempt ${attempt + 1}): ${previousError}`);

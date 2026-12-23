@@ -1,3 +1,4 @@
+import { asksQuestion } from '@/lib/ai/answer-groups';
 import { PANEL } from '@/lib/interview/room';
 
 interface FallbackInput {
@@ -10,13 +11,15 @@ interface FallbackInput {
 }
 
 const DEFAULT_FOLLOW_UP = 'Can you give me a more specific example, with numbers if you have them?';
+// The AI interviewer words this in its own way.
+const ASKED_CLOSING = /questions (do you have )?for (me|us)\b/i;
 const CLOSING_QUESTION = 'Before we close, what questions do you have for me?';
 
 function lastAskedIndex(input: FallbackInput): number {
   const ai = input.turns.filter((t) => t.speaker === 'ai');
   return Math.max(
     -1,
-    ...input.questionPlan.map((q, i) => (ai.some((t) => t.text.includes(q.text)) ? i : -1))
+    ...input.questionPlan.map((q, i) => (ai.some((t) => asksQuestion(t.text, q.text)) ? i : -1))
   );
 }
 
@@ -24,7 +27,10 @@ function followUpFor(input: FallbackInput, asked: number): string {
   return `Thanks. ${input.questionPlan[asked]?.followUps?.[0] ?? DEFAULT_FOLLOW_UP}`;
 }
 
-/** Rule-based interviewer, used when no AI key is configured. */
+/**
+ * Rule-based interviewer. Used without an AI key, for the opening and the closing, and to keep an
+ * interview going when the AI cannot answer.
+ */
 export function buildFallbackReply(input: FallbackInput): string {
   const asked = lastAskedIndex(input);
   const reply = nextReply(input, asked);
@@ -42,7 +48,7 @@ function nextReply(input: FallbackInput, asked: number): string {
   if (aiTurns.length === 0) {
     return `Hi, thanks for joining today. I'm excited to learn about your background for the ${input.level.replace('_', ' ')} ${input.role} role. Let's jump right in: ${input.questionPlan[0].text}`;
   }
-  if (lastAi.includes(CLOSING_QUESTION)) {
+  if (ASKED_CLOSING.test(lastAi)) {
     return 'Thanks for your questions and your time today. [END_INTERVIEW]';
   }
   if (input.timeUp) {

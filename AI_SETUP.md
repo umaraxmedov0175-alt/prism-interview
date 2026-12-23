@@ -4,13 +4,21 @@ Interview replies, feedback reports, and drills support Groq using server-side A
 
 1. Create a Groq key at https://console.groq.com/keys.
 2. Set `GROQ_API_KEY` in `.env.local` for local development or in the deployment environment. Never use a `NEXT_PUBLIC_` variable for this key.
-3. Set `GROQ_TEXT_MODEL=openai/gpt-oss-20b` (the default). You may select another compatible model available to your Groq account.
+3. Optional: `GROQ_TEXT_MODEL` changes the model for interview replies (default `openai/gpt-oss-20b`), and `GROQ_GRADING_MODEL` the one for reports and drills (default `openai/gpt-oss-120b`).
 4. Configure Supabase authentication (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`). AI endpoints require a signed-in user whenever a provider key is present.
 5. Restart the server or redeploy, sign in, and start an interview.
 
-Groq takes priority over Gemini when both keys are present. Without either key, deterministic local practice remains available. Provider errors do not silently switch to another provider. Groq's free plan has request and token limits; it is not unlimited. See https://console.groq.com/docs/rate-limits.
+Open `/api/health` to check the key. `ai` is `ok`, `off` (no key), `key-rejected`, `model-missing` or `unreachable`. The answer is remembered for five minutes.
 
-Each signed-in user gets a daily allowance: 200 interviewer replies, 20 reports, and 50 drills. Migration `0007` enforces it across all server instances. Until that migration is applied, each instance counts on its own, so the limit is only approximate. Change the numbers in both `src/lib/ai/limits.ts` and `public.consume_ai_quota`.
+Groq takes priority over Gemini when both keys are present. Without either key, deterministic local practice remains available.
+
+Groq's limits apply to the whole site, not to each visitor. On 23 December 2026 Groq listed 10 requests a minute, 100 requests a day and 8,000 tokens a minute for each of the two models: https://console.groq.com/docs/rate-limits. To make this last:
+
+- Greetings and goodbyes, and all one-way interviews, do not use AI.
+- When one model is limited or unavailable, the other one answers.
+- When both are, the interview goes on with the planned questions. Reports and drills show an error that says when to try again.
+
+Each signed-in user gets a daily allowance: 200 interviewer replies, 20 reports, and 50 drills. The `ai_quota_and_profile_privileges` migration enforces it across all server instances. Change the numbers in both `src/lib/ai/limits.ts` and `public.consume_ai_quota`.
 
 Voice input and playback continue to use browser speech. Groq integration covers text generation, streaming interview replies, and JSON feedback; it does not establish a live audio connection.
 

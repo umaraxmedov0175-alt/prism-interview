@@ -6,7 +6,7 @@ import { AiProviderError } from '@/lib/ai/errors';
 import { parseModelJson } from '@/lib/ai/parse-json';
 import { buildDrillPrompt } from '@/lib/ai/prompts/drill';
 import { MVP_QUESTIONS } from '@/lib/ai/question-bank';
-import { AiDrillSchema } from '@/lib/ai/schemas/ai-report';
+import { AiDrillSchema, DRILL_JSON_SCHEMA } from '@/lib/ai/schemas/ai-report';
 import { errorResponse, readJson, RequestError } from '@/lib/api/request';
 
 const DrillRequestSchema = z.object({
@@ -54,9 +54,13 @@ export async function POST(request: Request) {
     }
 
     const response = await ai.models.generateContent({
-      model: getTextModel(),
+      model: getTextModel('grading'),
       contents: buildDrillPrompt({ ...parsed, questionText: question.text }),
-      config: { responseMimeType: 'application/json', temperature: 0.2 },
+      config: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: DRILL_JSON_SCHEMA,
+        temperature: 0.2,
+      },
     });
 
     let feedback;

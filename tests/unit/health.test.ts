@@ -8,5 +8,6 @@ describe('GET /api/health', () => {
     expect(res.status).toBe(200);
     expect(body.ok).toBe(true);
     expect(body.service).toBe('prism-interview');
+    expect(body.ai).toBe('off');
   });
 });

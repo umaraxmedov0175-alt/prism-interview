@@ -10,7 +10,12 @@ const input: GradeSessionInput = {
   questionPlan: plan,
   turns: [
     { speaker: 'ai', text: 'So, tell me about a disagreement.', startMs: 0, endMs: 1 },
-    { speaker: 'user', text: 'I benchmarked both options and cut latency by 40%.', startMs: 1, endMs: 2 },
+    {
+      speaker: 'user',
+      text: 'I benchmarked both options and cut latency by 40%.',
+      startMs: 1,
+      endMs: 2,
+    },
   ],
 };
 
@@ -62,9 +67,19 @@ describe('AI grading', () => {
     mockReplies(aiReply());
     await gradeSession(input);
     const prompt = bodies[0].messages[1].content;
-    for (const field of ['rubricScores', 'evidenceQuote', 'perQuestion', 'answerTurns', 'whatWorked',
-      'whatWasMissing', 'improvedStructureOutline', 'contentMetrics', 'starCompletenessPct',
-      'specificityRating', 'topFixes']) {
+    for (const field of [
+      'rubricScores',
+      'evidenceQuote',
+      'perQuestion',
+      'answerTurns',
+      'whatWorked',
+      'whatWasMissing',
+      'improvedStructureOutline',
+      'contentMetrics',
+      'starCompletenessPct',
+      'specificityRating',
+      'topFixes',
+    ]) {
       expect(prompt).toContain(`"${field}"`);
     }
   });
@@ -76,7 +91,10 @@ describe('AI grading', () => {
     expect(report.hireSignal).toBe('Yes');
     expect(report.perQuestion[0].userTranscript).toContain('cut latency by 40%');
     expect(report.perQuestion[0].whatWorked).toHaveLength(2);
-    expect(report.perQuestion[1]).toMatchObject({ score: 1, userTranscript: '(No response recorded)' });
+    expect(report.perQuestion[1]).toMatchObject({
+      score: 1,
+      userTranscript: '(No response recorded)',
+    });
     expect(report.topFixes[0]).toMatchObject({ rank: 1, questionId: plan[0].id });
     expect(report.contentMetrics.roleKeywordsCovered).toEqual(['latency']);
   });
@@ -98,12 +116,15 @@ describe('AI grading', () => {
     expect(bodies[1].messages[1].content).toContain('Communication and conciseness');
   });
 
-  it('gives a plain message after two bad replies and does not retry a rate limit', async () => {
+  it('gives a plain message after two bad replies and tries the other model once on a rate limit', async () => {
     mockReplies({}, 'not json');
     await expect(gradeSession(input)).rejects.toMatchObject({ status: 502 });
     bodies.length = 0;
-    mockReplies(new Response('secret', { status: 429 }));
+    const limited = () => new Response('secret', { status: 429 });
+    mockReplies(limited(), limited());
     await expect(gradeSession(input)).rejects.toMatchObject({ status: 429 });
-    expect(bodies).toHaveLength(1);
+    expect(bodies).toHaveLength(2);
+    mockReplies(limited(), aiReply());
+    expect((await gradeSession(input)).modelVersion).toBe('openai/gpt-oss-20b');
   });
 });
